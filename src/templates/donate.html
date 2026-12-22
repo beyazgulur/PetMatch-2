@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="padding-bottom: 1rem;">
+    <div style="display: grid; grid-template-columns: 100px 1fr 54px; gap: 0.9rem; align-items: end;">
+        <div id="foodBox" draggable="true" title="Akvaryuma sürükle" style="text-align: center; cursor: grab; user-select: none; transition: transform 0.25s ease; align-self: center;">
+            <div style="font-size: 4.2rem; line-height: 1;">🥫</div>
+        </div>
+
+        <div class="card" style="padding: 0.65rem; position: relative; overflow: hidden;">
+            <canvas id="tank" width="960" height="460" style="width: 100%; height: 460px; display: block; border-radius: 8px; border: 3px solid #5c4332;"></canvas>
+
+            <div id="editOverlay" style="display: none; position: absolute; inset: 0.65rem; pointer-events: auto;">
+                <button type="button" class="zone-box" data-zone="light" style="position:absolute; top:2%; left:2%; width:96%; height:10%;">Işıklandırma</button>
+                <button type="button" class="zone-box" data-zone="plant" style="position:absolute; top:18%; left:4%; width:20%; height:66%;">Bitki</button>
+                <button type="button" class="zone-box" data-zone="castle" style="position:absolute; top:38%; left:38%; width:24%; height:46%;">Şato</button>
+                <button type="button" class="zone-box" data-zone="chest" style="position:absolute; top:64%; left:72%; width:18%; height:20%;">Sandık</button>
+                <button type="button" class="zone-box" data-zone="ground" style="position:absolute; bottom:2%; left:2%; width:96%; height:10%;">Zemin Taşları</button>
+            </div>
+        </div>
+
+        <button id="editToggleBtn" type="button" title="Akvaryumu Düzenle" style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid #5c4332; background: #f3ece1; color: #231f1a; font-size: 1.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+            ✏️
+        </button>
+    </div>
+
+    <div id="optionsBar" class="card" style="display: none; margin-top: 0.9rem; padding: 0.9rem 1.2rem; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+        <strong id="zoneTitle" style="color: #1b4332;">Bölge Seçin</strong>
+        <div id="zoneOptions" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+    </div>
+</div>
+
+<style>
+.zone-box {
+    background: rgba(255, 255, 255, 0.18);
+    border: 2.5px dashed #991b1b;
+    color: #7f1d1d;
+    font-weight: 700;
+    font-size: 0.9rem;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.zone-box:hover, .zone-box.selected {
+    background: rgba(153, 27, 27, 0.15);
+}
+</style>
+
+<script>
+const canvas = document.getElementById("tank");
+const ctx = canvas.getContext("2d");
+const isLoggedIn = {{ 'true' if user else 'false' }};
+const fishCount = isLoggedIn ? Math.max(1, Number("{{ fish_count }}")) : 0;
+
+const ZONE_CHOICES = {
+  light: { label: "Işıklandırma", options: ["Boş Bırak", "Gün Işığı", "Gün Batımı", "Ay Işığı"] },
+  plant: { label: "Bitki", options: ["Boş Bırak", "Yeşil Yosun", "Uzun Sazlık", "Mercan"] },
+  castle: { label: "Şato", options: ["Boş Bırak", "Taş Şato", "Batık Gemi", "Ahşap Köprü"] },
+  chest: { label: "Sandık", options: ["Boş Bırak", "Hazine Sandığı", "İstiridye", "Antik Küp"] },
+  ground: { label: "Zemin Taşları", options: ["Boş Bırak", "Doğal Kum", "Nehir Çakılı", "Koyu Bazalt"] }
+};
+
+const decor = { light: 0, plant: 0, castle: 0, chest: 0, ground: 0 };
+let editMode = false;
+
+const editOverlay = document.getElementById("editOverlay");
+const optionsBar = document.getElementById("optionsBar");
+const zoneTitle = document.getElementById("zoneTitle");
+const zoneOptions = document.getElementById("zoneOptions");
+
+document.getElementById("editToggleBtn").addEventListener("click", () => {
+  editMode = !editMode;
+  editOverlay.style.display = editMode ? "block" : "none";
+  if (!editMode) optionsBar.style.display = "none";
+});
+
+document.querySelectorAll(".zone-box").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".zone-box").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    const zone = btn.dataset.zone;
+    const cfg = ZONE_CHOICES[zone];
+    zoneTitle.textContent = cfg.label;
+    zoneOptions.innerHTML = cfg.options.map((opt, idx) => `
+      <button type="button" class="btn btn-sm ${decor[zone] === idx ? '' : 'btn-ghost'}" data-idx="${idx}">${opt}</button>
+    `).join("");
+    optionsBar.style.display = "flex";
+
+    zoneOptions.querySelectorAll("button").forEach(optBtn => {
+      optBtn.addEventListener("click", () => {
+        decor[zone] = Number(optBtn.dataset.idx);
+        btn.click();
+      });
+    });
+  });
+});
+
+const fishes = Array.from({ length: fishCount }, (_, i) => ({
+  x: 120 + i * 140,
+  y: 160 + (i % 3) * 70,
+  vx: (i % 2 === 0 ? 1 : -1) * (1.2 + (i % 3) * 0.3),
+  color: ["#d96b27", "#2d6a4f", "#8b5e3c"][i % 3]
+}));
+
+const foods = [];
+const foodBox = document.getElementById("foodBox");
+
+foodBox.addEventListener("dragstart", (e) => {
+  e.dataTransfer.setData("text/plain", "feed");
+  foodBox.style.transform = "rotate(-25deg)";
+});
+foodBox.addEventListener("dragend", () => {
+  foodBox.style.transform = "rotate(0deg)";
+});
+canvas.addEventListener("dragover", (e) => e.preventDefault());
+canvas.addEventListener("drop", (e) => {
+  e.preventDefault();
+  foodBox.style.transform = "rotate(-45deg)";
+  setTimeout(() => { foodBox.style.transform = "rotate(0deg)"; }, 350);
+  if (!isLoggedIn) return;
+  const rect = canvas.getBoundingClientRect();
+  const dropX = ((e.clientX - rect.left) / rect.width) * canvas.width;
+  for (let i = 0; i < 6; i++) {
+    foods.push({
+      x: dropX + (Math.random() * 40 - 20),
+      y: 25 + Math.random() * 20,
+      vy: 1.2 + Math.random() * 0.6
+    });
+  }
+});
+
+function drawDecor() {
+  if (decor.light > 0) {
+    const colors = ["", "rgba(254,240,138,0.35)", "rgba(251,146,60,0.3)", "rgba(147,197,253,0.35)"];
+    ctx.fillStyle = colors[decor.light];
+    ctx.fillRect(0, 0, canvas.width, 48);
+  }
+  if (decor.plant > 0) {
+    const colors = ["", "#2d6a4f", "#40916c", "#e11d48"];
+    ctx.fillStyle = colors[decor.plant];
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.ellipse(85 + i * 26, 355, 10, 75, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (decor.castle > 0) {
+    const colors = ["", "#78716c", "#6b4f3a", "#8b5e3c"];
+    ctx.fillStyle = colors[decor.castle];
+    ctx.fillRect(420, 310, 120, 118);
+    ctx.fillRect(405, 285, 35, 143);
+    ctx.fillRect(520, 285, 35, 143);
+  }
+  if (decor.chest > 0) {
+    const colors = ["", "#92400e", "#cbd5e1", "#b45309"];
+    ctx.fillStyle = colors[decor.chest];
+    ctx.fillRect(720, 375, 76, 52);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(720, 392, 76, 8);
+  }
+  const groundColors = ["#c2a887", "#e6ccb2", "#9ca3af", "#4b5563"];
+  ctx.fillStyle = groundColors[decor.ground];
+  ctx.fillRect(0, canvas.height - 32, canvas.width, 32);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (isLoggedIn) {
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, "#e0f2fe");
+    grad.addColorStop(0.25, "#bae6fd");
+    grad.addColorStop(1, "#7dd3fc");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.fillStyle = "#faf7f2";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#6b5e50";
+    ctx.font = "18px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Akvaryumu doldurmak için giriş yapın", canvas.width / 2, canvas.height / 2);
+  }
+
+  drawDecor();
+
+  for (let i = foods.length - 1; i >= 0; i--) {
+    const f = foods[i];
+    f.y += f.vy;
+    ctx.fillStyle = "#5c4332";
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    if (f.y > canvas.height - 34) foods.splice(i, 1);
+  }
+
+  for (const fish of fishes) {
+    fish.x += fish.vx;
+    if (fish.x < 40 || fish.x > canvas.width - 40) fish.vx *= -1;
+    ctx.save();
+    ctx.translate(fish.x, fish.y);
+    if (fish.vx < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = fish.color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 22, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-20, 0);
+    ctx.lineTo(-32, -10);
+    ctx.lineTo(-32, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(11, -3, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+{% endblock %}

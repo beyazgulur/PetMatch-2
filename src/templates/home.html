@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+    <div class="container hero-inner">
+        <div class="hero-text">
+            <h1>Satın Alma, Sahiplen.<br /><span class="grad">Bir Canın Hayatına Dokun.</span></h1>
+            <p>Sahiplendirilmeyi bekleyen sevimli dostlarımızı keşfedin, yuvanızı ve sevginizi paylaşın.</p>
+
+            <form class="search" method="get" action="/animals">
+                <input type="text" name="q" placeholder="İsim, cins veya şehir ara..." />
+                <button class="btn" type="submit">İlan Ara</button>
+            </form>
+        </div>
+
+        <div class="hero-cat-box">
+            <div class="cat-status-card {{ 'sleeping' if not user else 'awake' }}">
+                <div class="cat-img-box" style="padding:0;overflow:hidden;height:220px;">
+                    {% if not user %}
+                        <img src="/static/images/bitki-0-toprak.jpg" alt="Henüz Bitki Yok" style="width:100%;height:100%;object-fit:cover;" />
+                    {% elif account_days < 7 %}
+                        <img src="/static/images/bitki-1-fide.jpg" alt="Fide" style="width:100%;height:100%;object-fit:cover;" />
+                    {% elif account_days < 30 %}
+                        <img src="/static/images/bitki-2-agac.jpg" alt="Genç Ağaç" style="width:100%;height:100%;object-fit:cover;" />
+                    {% else %}
+                        <img src="/static/images/bitki-3-orman.jpg" alt="Çiçekli Ağaç" style="width:100%;height:100%;object-fit:cover;" />
+                    {% endif %}
+                </div>
+                <div class="cat-info">
+                    {% if not user %}
+                        <h3>Henüz Bitki Yok</h3>
+                        <p>Bitki ekmek için giriş yapılması gerekiyor.</p>
+                        <div class="cat-actions">
+                            <a class="btn btn-sm" href="/login">Giriş Yap</a>
+                            <a class="btn btn-ghost btn-sm" href="/register">Kayıt Ol</a>
+                        </div>
+                    {% elif account_days < 7 %}
+                        <h3>{{ plant.name }} Fidesi</h3>
+                        <p>Hoş geldin, <strong>{{ user }}</strong>! Tohumun filizlendi. Hesabın eskidikçe büyüyecek.</p>
+                    {% elif account_days < 30 %}
+                        <h3>Genç {{ plant.name }} Ağacı</h3>
+                        <p>Hesabın {{ account_days }} günlük oldu, fiden büyüyüp genç bir ağaca dönüştü.</p>
+                    {% else %}
+                        <h3>Çiçekli {{ plant.name }} Ağacı</h3>
+                        <p>{{ account_days }} günlük hesabınla ağacın tamamen çiçek açtı!</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container">
+    <div class="stats" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="stat">
+            <div class="stat-num">{{ stats.total }}</div>
+            <div class="stat-label">Toplam İlan</div>
+        </div>
+        <div class="stat">
+            <div class="stat-num">{{ stats.matched }}</div>
+            <div class="stat-label">Sahiplendirilen</div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <h2>Öne Çıkan Dostlarımız</h2>
+                <p>Yeni bir yuva bekleyen canlılar</p>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="/animals">Hepsini Gör</a>
+        </div>
+        <div class="grid">
+            {% for a in featured %}
+            <article class="card">
+                <a class="card-img" href="/animals/{{ a.id }}">
+                    <img src="{{ a.image }}" alt="{{ a.name }}" />
+                    <span class="badge">{{ a.species }}</span>
+                </a>
+                <div class="card-body">
+                    <h3><a href="/animals/{{ a.id }}">{{ a.name }}</a></h3>
+                    <div class="meta">{{ a.breed }} · {{ a.age }} · {{ a.city }}</div>
+                    <div class="card-foot">
+                        <span class="status {{ 'status-ok' if not a.matched else 'status-done' }}">
+                            {{ 'Yuva Bekliyor' if not a.matched else 'Sahiplendirildi' }}
+                        </span>
+                        <a class="btn btn-sm btn-ghost" href="/animals/{{ a.id }}">Detay</a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

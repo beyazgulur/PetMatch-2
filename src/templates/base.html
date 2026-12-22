@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ title }} - PetMatch</title>
+    <link rel="stylesheet" href="/static/css/petmatch.css?v=10" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="container nav">
+            <a class="brand" href="/">
+                <svg class="brand-icon" viewBox="0 0 24 24" fill="currentColor" width="26" height="26">
+                    <ellipse cx="6.5" cy="8.5" rx="2.3" ry="3.3" />
+                    <ellipse cx="17.5" cy="8.5" rx="2.3" ry="3.3" />
+                    <ellipse cx="10" cy="4.2" rx="1.9" ry="2.8" />
+                    <ellipse cx="14" cy="4.2" rx="1.9" ry="2.8" />
+                    <path d="M12 11.2c-3.4 0-5.8 2.4-5.8 5.3 0 2.4 1.9 4.3 5.8 4.3s5.8-1.9 5.8-4.3c0-2.9-2.4-5.3-5.8-5.3z" />
+                </svg>
+                <span class="brand-text">Pet<span class="brand-accent">Match</span></span>
+            </a>
+
+            <button class="nav-toggle" id="navToggle" type="button" aria-label="Menü">
+                <span></span><span></span><span></span>
+            </button>
+
+            <nav class="menu" id="menu">
+                <a href="/" class="{% if active == 'home' %}active{% endif %}">Ana Sayfa</a>
+                <a href="/animals" class="{% if active == 'animals' %}active{% endif %}">İlanlar</a>
+                <a href="/applications" class="{% if active == 'applications' %}active{% endif %}">Başvurularım</a>
+                <a href="/about" class="{% if active == 'about' %}active{% endif %}">Hakkımızda</a>
+                <a href="/donate" class="{% if active == 'donate' %}active{% endif %}">Akvaryum</a>
+
+                <div class="account">
+                    {% if user %}
+                        <div class="user-chip">
+                            <span class="avatar">{{ user[0]|upper }}</span>
+                            <span>{{ user }}</span>
+                        </div>
+                        <a class="btn btn-ghost btn-sm" href="/logout">Çıkış</a>
+                    {% else %}
+                        <a href="/login">Giriş Yap</a>
+                        <a class="btn btn-sm" href="/register">Kayıt Ol</a>
+                    {% endif %}
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container" style="justify-content: center; text-align: center;">
+            <span>PetMatch · Hayvan Sahiplendirme Platformu</span>
+        </div>
+    </footer>
+
+    <script src="/static/js/script.js"></script>
+</body>
+</html>

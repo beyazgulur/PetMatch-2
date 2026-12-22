@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page">
+    <div class="section-head" style="margin-bottom: 20px;">
+        <div>
+            <h1 class="page-title" style="margin-bottom: 6px;">Yuva Arayan Dostlar</h1>
+            <p style="color: #5c4f42; margin: 0;">Sana en uygun hayat arkadaşını keşfet</p>
+        </div>
+    </div>
+
+    <form class="filters" method="get" action="/animals" style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
+        <div class="filter-input-wrap" style="flex: 1.5; min-width: 200px;">
+            <input type="text" name="q" value="{{ q }}" placeholder="İsim, cins veya açıklama ara..." />
+        </div>
+        <select name="species" style="flex: 1; min-width: 130px;">
+            <option value="Tümü">Tüm Türler</option>
+            {% for c in categories %}
+                <option value="{{ c }}" {% if species == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="city" style="flex: 1; min-width: 150px;">
+            <option value="Tümü">Tüm Şehirler (81 İl)</option>
+            {% for c in cities %}
+                <option value="{{ c }}" {% if city == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="gender" style="flex: 1; min-width: 130px;">
+            <option value="Tümü">Tüm Cinsiyetler</option>
+            {% for g in genders %}
+                <option value="{{ g }}" {% if gender == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+        </select>
+
+        <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-primary" type="submit">Filtrele</button>
+            <a class="btn btn-ghost" href="/animals">Sıfırla</a>
+        </div>
+    </form>
+
+    <div class="results-meta">
+        <span class="count-badge">Toplam <strong>{{ items|length }}</strong> can dostumuz listeleniyor</span>
+    </div>
+
+    {% if not items %}
+        <p style="color: #5c4f42;">Aradığınız kriterlere uygun ilan bulunamadı.</p>
+    {% else %}
+        <div class="grid">
+            {% for a in items %}
+            <article class="card">
+                <a class="card-img" href="/animals/{{ a.id }}">
+                    <img src="{{ a.image }}" alt="{{ a.name }}" />
+                    <span class="badge">{{ a.species }}</span>
+                </a>
+                <div class="card-body">
+                    <h3><a href="/animals/{{ a.id }}">{{ a.name }}</a></h3>
+                    <div class="meta">{{ a.breed }} · {{ a.age }} · {{ a.gender }} · {{ a.city }}</div>
+                    <div class="card-foot">
+                        <span class="status {{ 'status-ok' if not a.matched else 'status-done' }}">
+                            {{ 'Yuva Bekliyor' if not a.matched else 'Sahiplendirildi' }}
+                        </span>
+                        <a class="btn btn-sm btn-ghost" href="/animals/{{ a.id }}">Detay</a>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

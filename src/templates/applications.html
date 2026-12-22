@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page">
+    <div class="section-head" style="margin-bottom: 20px;">
+        <div>
+            <h1 class="page-title" style="margin-bottom: 6px;">Başvurularım</h1>
+            <p style="color: #5c4f42; margin: 0;">Yaptığınız sahiplenme başvurularını buradan takip edebilirsiniz</p>
+        </div>
+        <a class="btn btn-sm" href="/animals">İlanlara Göz At</a>
+    </div>
+
+    {% if not user %}
+        <div class="panel" style="background: #f3ece1; border: 1px solid #d6c8b4; border-radius: 12px; padding: 2rem; text-align: center;">
+            <p style="color: #4a3f35; margin-bottom: 1rem;">Başvurularınızı görüntülemek ve ilanlara başvurabilmek için giriş yapmanız gerekiyor.</p>
+            <div style="display: flex; gap: 0.6rem; justify-content: center;">
+                <a class="btn btn-sm" href="/login">Giriş Yap</a>
+                <a class="btn btn-ghost btn-sm" href="/register">Kayıt Ol</a>
+            </div>
+        </div>
+    {% elif not items %}
+        <div class="panel" style="background: #f3ece1; border: 1px solid #d6c8b4; border-radius: 12px; padding: 2rem; text-align: center;">
+            <p style="color: #4a3f35; margin-bottom: 1rem;">Henüz bir sahiplenme başvurunuz bulunmuyor.</p>
+            <a class="btn" href="/animals">İlanları İncele</a>
+        </div>
+    {% else %}
+        <div class="grid">
+            {% for app in items %}
+            <article class="card">
+                <div class="card-body">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <h3 style="margin: 0;">{{ app.pet_name }}</h3>
+                        <span class="badge" style="position: static;">{{ app.species }}</span>
+                    </div>
+                    <div class="meta" style="margin-bottom: 0.4rem;">{{ app.breed }} · {{ app.age }} · {{ app.gender }} · {{ app.city }}</div>
+                    <div class="meta" style="margin-bottom: 0.6rem;">Başvuru Tarihi: <strong>{{ app.date }}</strong></div>
+                    <p style="color: #4a3f35; font-size: 0.9rem; margin-bottom: 1rem;">{{ app.note }}</p>
+                    <div class="card-foot">
+                        <span class="status {{ 'status-ok' if app.status == 'Onaylandı' else 'status-done' }}">
+                            {{ app.status }}
+                        </span>
+                        <form method="post" action="/applications/{{ app.id }}/cancel" style="margin: 0;">
+                            <button class="btn btn-sm btn-ghost" type="submit">İptal Et</button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

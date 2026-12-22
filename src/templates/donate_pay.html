@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width: 900px; margin: 0 auto;">
+    <div class="section-head" style="margin-bottom: 20px;">
+        <div>
+            <h1 class="page-title" style="margin-bottom: 6px;">Barınaklara Destek Ol</h1>
+            <p style="color: #5c4f42; margin: 0;">Yaptığın her bağış barınaklardaki dostlarımıza mama, su kabı ve yuva olarak ulaşır.</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="/donate">&larr; Akvaryuma Dön</a>
+    </div>
+
+    <div class="card" style="padding: 1.4rem 1.8rem; margin-bottom: 1.5rem;">
+        <h3 style="color: #1b4332; margin-bottom: 0.5rem;">Pati Puan (🐾) Nedir?</h3>
+        <p style="color: #4a3f35; font-size: 0.95rem; margin: 0;">
+            Yaptığın bağış tutarının <strong>10'da 1'i</strong> kadar hesabına <strong>🐾 Pati Puan</strong> eklenir (örneğin 150 ₺ bağış = 15 🐾).
+            Biriken puanlarınla <strong>Süs Mağazası</strong>'ndan akvaryumuna süsler, yeni balık renkleri ve özel yemler alabilirsin.
+        </p>
+    </div>
+
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+        {% set packages = [
+            {"amount": 50, "title": "1 Paket Yaş / Minik Kuru Mama", "desc": "Bir dostumuzun günlük mama ihtiyacını karşılar."},
+            {"amount": 100, "title": "Kuş Yemi & Su Kabı", "desc": "Minik kanatlılar ve sokak dostları için temiz su ve yem."},
+            {"amount": 150, "title": "1.5 Kg Kedi / Köpek Maması", "desc": "Birden fazla canın karnını doyuran besleyici destek."},
+            {"amount": 300, "title": "5 Kg Kedi / Köpek Maması", "desc": "Barınaklardaki dostlarımız için haftalık mama paketi."},
+            {"amount": 500, "title": "Kuş Yuvası & Bakım Seti", "desc": "Güvenli bir yuva ve temel bakım desteği sağlar."},
+            {"amount": 750, "title": "Kedi / Köpek Yuvası", "desc": "Soğuk havalarda sıcak ve korunaklı bir barınak."}
+        ] %}
+        {% for pkg in packages %}
+        <article class="card">
+            <div class="card-body" style="display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <strong style="font-size: 1.25rem; color: #1b4332;">{{ pkg.amount }} ₺</strong>
+                        <span class="status status-ok">+{{ pkg.amount // 10 }} 🐾</span>
+                    </div>
+                    <h3 style="margin-bottom: 0.4rem;">{{ pkg.title }}</h3>
+                    <p style="color: #5c4f42; font-size: 0.9rem; margin-bottom: 1rem;">{{ pkg.desc }}</p>
+                </div>
+                <form method="post" action="/donate/pay" style="margin: 0;">
+                    <button class="btn btn-sm" type="submit" name="amount" value="{{ pkg.amount }}" style="width: 100%;">
+                        {{ pkg.amount }} ₺ Bağış Yap
+                    </button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
