@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{{ title }} - PetMatch</title>
-    <link rel="stylesheet" href="/static/css/petmatch.css?v=10" />
+    <link rel="stylesheet" href="/static/css/petmatch.css?v=12" />
 </head>
 <body>
     <header class="topbar">
@@ -33,11 +33,15 @@
 
                 <div class="account">
                     {% if user %}
-                        <div class="user-chip">
-                            <span class="avatar">{{ user[0]|upper }}</span>
+                        <a href="/profile" class="user-chip" title="Profilim">
+                            {% if avatar %}
+                                <img src="{{ avatar }}" alt="{{ user }}" class="avatar" style="object-fit: cover;" />
+                            {% else %}
+                                <span class="avatar">{{ user[0]|upper }}</span>
+                            {% endif %}
                             <span>{{ user }}</span>
-                        </div>
-                        <a class="btn btn-ghost btn-sm" href="/logout">Çıkış</a>
+                        </a>
+                        <a class="btn btn-sm btn-logout" href="/logout">Çıkış</a>
                     {% else %}
                         <a href="/login">Giriş Yap</a>
                         <a class="btn btn-sm" href="/register">Kayıt Ol</a>

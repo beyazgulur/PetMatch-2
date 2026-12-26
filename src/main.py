@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -25,7 +25,11 @@ class Pet(BaseModel):
     gender: str = "Bilinmiyor"
     city: str
     temperament: str
+    vaccinated: str = "Aşılı"
+    neutered: str = "Kısırlaştırılmış"
+    owner: str = "PetMatch Üyesi"
     image: str
+    images: list[str] = []
     matched: bool = False
 
 
@@ -72,67 +76,328 @@ CITIES = [
 pets: list[Pet] = [
     Pet(
         id=1,
-        name="Boncuk",
+        name="Kara Kedi",
         species="Kedi",
         breed="Tekir",
-        age="2 Yaş",
+        age="4 Aylık",
+        gender="Erkek",
         city="İstanbul",
-        temperament="Sakin",
-        image="/static/images/Boncuk.jpeg",
+        temperament="Meraklı",
+        vaccinated="Aşılı",
+        neutered="Kısırlaştırılmamış",
+        owner="Lucy Green",
+        image="/static/images/pet-1-1.jpg",
+        images=["/static/images/pet-1-1.jpg", "/static/images/pet-1-2.jpg"],
     ),
     Pet(
         id=2,
-        name="Maya",
-        species="Köpek",
-        breed="Golden",
-        age="3 Yaş",
-        city="Ankara",
-        temperament="Oyuncu",
-        image="/static/images/Maya.jpeg",
+        name="Cıb Cıb",
+        species="Su Canlısı",
+        breed="Beta Balığı",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="İstanbul",
+        temperament="Neşeli",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Lucy Green",
+        image="/static/images/pet-2-1.jpg",
     ),
     Pet(
         id=3,
-        name="Karabaş",
+        name="Rollie",
         species="Köpek",
-        breed="Kangal Melezi",
+        breed="Golden Retriever",
         age="2 Yaş",
+        gender="Erkek",
         city="İzmir",
-        temperament="Sadık",
-        image="/static/images/kopek.jpg",
+        temperament="Oyuncu",
+        vaccinated="Aşılı",
+        neutered="Kısırlaştırılmış",
+        owner="Daniel Horstel",
+        image="/static/images/pet-3-1.jpg",
+        images=["/static/images/pet-3-1.jpg", "/static/images/pet-3-2.jpg"],
     ),
     Pet(
         id=4,
-        name="Pamuk",
-        species="Kedi",
-        breed="Van Kedisi",
+        name="Diken",
+        species="Kemirgen",
+        breed="Kirpi",
         age="1 Yaş",
-        city="Bursa",
+        gender="Erkek",
+        city="Ankara",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Hasan Güzeloğlu",
+        image="/static/images/pet-4-1.jpg",
+    ),
+    Pet(
+        id=5,
+        name="Maviş",
+        species="Kuş",
+        breed="Muhabbet Kuşu",
+        age="1 Yaş",
+        gender="Erkek",
+        city="Ankara",
+        temperament="Sosyal",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Hasan Güzeloğlu",
+        image="/static/images/pet-5-1.jpg",
+    ),
+    Pet(
+        id=6,
+        name="Kapiş",
+        species="Sürüngen",
+        breed="Kaplumbağa",
+        age="2 Yaş",
+        gender="Bilinmiyor",
+        city="Ankara",
         temperament="Uysal",
-        image="/static/images/hayvan-01.jpg",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Hasan Güzeloğlu",
+        image="/static/images/pet-6-1.jpg",
+    ),
+    Pet(
+        id=7,
+        name="Paşa",
+        species="Kuş",
+        breed="Sultan Papağanı",
+        age="2 Yaş",
+        gender="Erkek",
+        city="Eskişehir",
+        temperament="Neşeli",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Melda Güz",
+        image="/static/images/pet-7-1.jpg",
+        images=["/static/images/pet-7-1.jpg", "/static/images/pet-7-2.jpg"],
+    ),
+    Pet(
+        id=8,
+        name="Koko",
+        species="Sürüngen",
+        breed="Geko",
+        age="2 Yaş",
+        gender="Dişi",
+        city="Eskişehir",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Melda Güz",
+        image="/static/images/pet-8-1.jpg",
+    ),
+    Pet(
+        id=9,
+        name="Tutu",
+        species="Sürüngen",
+        breed="Yılan",
+        age="1 Yaş",
+        gender="Erkek",
+        city="Malatya",
+        temperament="Oyuncu",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Selim Akkaya",
+        image="/static/images/pet-9-1.jpg",
+    ),
+    Pet(
+        id=10,
+        name="Kınalı",
+        species="Diğer",
+        breed="Kuzu",
+        age="4 Aylık",
+        gender="Dişi",
+        city="Sinop",
+        temperament="Uysal",
+        vaccinated="Aşılı",
+        neutered="Yok",
+        owner="Osman Batmaz",
+        image="/static/images/pet-10-1.jpg",
+        images=["/static/images/pet-10-1.jpg", "/static/images/pet-10-2.jpg"],
+    ),
+    Pet(
+        id=11,
+        name="Osman",
+        species="Diğer",
+        breed="Gelincik",
+        age="1 Yaş",
+        gender="Erkek",
+        city="Sinop",
+        temperament="Hareketli",
+        vaccinated="Aşılı",
+        neutered="Yok",
+        owner="Osman Batmaz",
+        image="/static/images/pet-11-1.jpg",
+    ),
+    Pet(
+        id=12,
+        name="Mimi",
+        species="Sürüngen",
+        breed="Yılan",
+        age="1 Yaş",
+        gender="Dişi",
+        city="Rize",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Aleksandr Kuznetsov",
+        image="/static/images/pet-12-1.jpg",
+    ),
+    Pet(
+        id=13,
+        name="Sinco",
+        species="Kemirgen",
+        breed="Sincap",
+        age="1 Yaş",
+        gender="Erkek",
+        city="Rize",
+        temperament="Oyuncu",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Aleksandr Kuznetsov",
+        image="/static/images/pet-13-1.jpg",
+        images=[
+            "/static/images/pet-13-1.jpg",
+            "/static/images/pet-13-2.jpg",
+            "/static/images/pet-13-3.jpg",
+        ],
+    ),
+    Pet(
+        id=14,
+        name="Tofi",
+        species="Kemirgen",
+        breed="Tavşan",
+        age="1 Yaş",
+        gender="Dişi",
+        city="Samsun",
+        temperament="Sakin",
+        vaccinated="Aşılı",
+        neutered="Yok",
+        owner="Şevval Aksoy",
+        image="/static/images/pet-14-1.jpg",
+    ),
+    Pet(
+        id=15,
+        name="Tosi ve Tori",
+        species="Sürüngen",
+        breed="Kaplumbağa",
+        age="2 Yaş",
+        gender="Bilinmiyor",
+        city="Samsun",
+        temperament="Uysal",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Şevval Aksoy",
+        image="/static/images/pet-15-1.jpg",
+    ),
+    Pet(
+        id=16,
+        name="Daki Dak",
+        species="Kuş",
+        breed="Ördek",
+        age="1 Yaş",
+        gender="Erkek",
+        city="Samsun",
+        temperament="Neşeli",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Şevval Aksoy",
+        image="/static/images/pet-16-1.jpg",
+    ),
+    Pet(
+        id=17,
+        name="Huysuz",
+        species="Köpek",
+        breed="Husky",
+        age="2 Yaş",
+        gender="Erkek",
+        city="Ardahan",
+        temperament="Enerjik",
+        vaccinated="Aşılı",
+        neutered="Kısırlaştırılmış",
+        owner="Yiğit Ali Güngörmez",
+        image="/static/images/pet-17-1.jpg",
+        images=["/static/images/pet-17-1.jpg", "/static/images/pet-17-2.jpg"],
+    ),
+    Pet(
+        id=18,
+        name="Darwin",
+        species="Su Canlısı",
+        breed="Japon Balığı",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="Ardahan",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Yiğit Ali Güngörmez",
+        image="/static/images/pet-18-1.jpg",
+    ),
+    Pet(
+        id=19,
+        name="Ela ve Bela",
+        species="Kuş",
+        breed="Hint Bülbülü",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="Kayseri",
+        temperament="Neşeli",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Melike Sönmez",
+        image="/static/images/pet-19-1.jpg",
+        images=["/static/images/pet-19-1.jpg", "/static/images/pet-19-2.jpg"],
+    ),
+    Pet(
+        id=20,
+        name="Kubik",
+        species="Sürüngen",
+        breed="Kurbağa",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="Aydın",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Ada Kaymaz",
+        image="/static/images/pet-20-1.jpg",
+    ),
+    Pet(
+        id=21,
+        name="Böcük",
+        species="Eklembacaklı",
+        breed="Tarantula",
+        age="1 Yaş",
+        gender="Dişi",
+        city="Aydın",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Ada Kaymaz",
+        image="/static/images/pet-21-1.jpg",
+        images=["/static/images/pet-21-1.jpg", "/static/images/pet-21-2.jpg"],
+    ),
+    Pet(
+        id=22,
+        name="Yosun",
+        species="Su Canlısı",
+        breed="Yengeç",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="Aydın",
+        temperament="Hareketli",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Ada Kaymaz",
+        image="/static/images/pet-22-1.jpg",
     ),
 ]
-next_id = 5
+next_id = 23
 
-applications: list[dict[str, object]] = [
-    {
-        "id": 1,
-        "pet_name": "Boncuk",
-        "species": "Kedi",
-        "city": "İstanbul",
-        "date": "22.12.2026",
-        "note": "Bahçeli evimde ona sıcak bir yuva açmak istiyorum.",
-        "status": "Beklemede",
-    },
-    {
-        "id": 2,
-        "pet_name": "Maya",
-        "species": "Köpek",
-        "city": "Ankara",
-        "date": "21.12.2026",
-        "note": "Hafta sonları uzun yürüyüşler yapabiliriz.",
-        "status": "Onaylandı",
-    },
-]
+applications: list[dict[str, object]] = []
 
 
 # Sağlık
@@ -209,9 +474,36 @@ PLANTS = [
 ]
 
 
+PRESET_AVATARS = [f"/static/images/avatars/avatar-{i}.jpg" for i in range(1, 7)]
+
+users: dict[str, dict[str, object]] = {
+    "lupi@petmatch.com": {"full_name": "Lupi", "password": "123", "days": 10, "city": "İstanbul", "avatar": PRESET_AVATARS[0]},
+    "lucy@petmatch.com": {"full_name": "Lucy Green", "password": "123", "days": 10, "city": "İstanbul", "avatar": "/static/images/avatars/member-1.jpg"},
+    "daniel@petmatch.com": {"full_name": "Daniel Horstel", "password": "123", "days": 14, "city": "İzmir", "avatar": "/static/images/avatars/member-2.jpg"},
+    "hasan@petmatch.com": {"full_name": "Hasan Güzeloğlu", "password": "123", "days": 28, "city": "Ankara", "avatar": "/static/images/avatars/member-3.jpg"},
+    "melda@petmatch.com": {"full_name": "Melda Güz", "password": "123", "days": 3, "city": "Eskişehir", "avatar": "/static/images/avatars/member-4.jpg"},
+    "selim@petmatch.com": {"full_name": "Selim Akkaya", "password": "123", "days": 18, "city": "Malatya", "avatar": "/static/images/avatars/member-5.jpg"},
+    "osman@petmatch.com": {"full_name": "Osman Batmaz", "password": "123", "days": 7, "city": "Sinop", "avatar": "/static/images/avatars/member-6.jpg"},
+    "aleksandr@petmatch.com": {"full_name": "Aleksandr Kuznetsov", "password": "123", "days": 2, "city": "Rize", "avatar": "/static/images/avatars/member-7.jpg"},
+    "sevval@petmatch.com": {"full_name": "Şevval Aksoy", "password": "123", "days": 3, "city": "Samsun", "avatar": "/static/images/avatars/member-8.jpg"},
+    "yigitali@petmatch.com": {"full_name": "Yiğit Ali Güngörmez", "password": "123", "days": 1, "city": "Ardahan", "avatar": "/static/images/avatars/member-9.jpg"},
+    "melike@petmatch.com": {"full_name": "Melike Sönmez", "password": "123", "days": 35, "city": "Kayseri", "avatar": "/static/images/avatars/member-10.jpg"},
+    "ada@petmatch.com": {"full_name": "Ada Kaymaz", "password": "123", "days": 15, "city": "Aydın", "avatar": "/static/images/avatars/member-11.jpg"},
+}
+
+
+def get_current_user(request: Request) -> tuple[str | None, int, str | None]:
+    email = request.cookies.get("petmatch_user")
+    if email and email in users:
+        u = users[email]
+        return str(u["full_name"]), int(u["days"]), u.get("avatar")  # type: ignore[arg-type]
+    return None, 0, None
+
+
 # Ana Sayfa
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request) -> HTMLResponse:
+    user, account_days, avatar = get_current_user(request)
     matched_count = sum(1 for p in pets if p.matched)
     stats = {
         "total": len(pets),
@@ -223,8 +515,9 @@ def index(request: Request) -> HTMLResponse:
         {
             "title": "Ana Sayfa",
             "active": "home",
-            "user": None,
-            "account_days": 0,
+            "user": user,
+            "avatar": avatar,
+            "account_days": account_days,
             "plant": random.choice(PLANTS),
             "stats": stats,
             "featured": pets[:4],
@@ -241,6 +534,7 @@ def animals_page(
     gender: str = "Tümü",
     q: str = "",
 ) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
     items = get_pets(species=species, city=city, gender=gender, q=q)
     return templates.TemplateResponse(
         request,
@@ -248,7 +542,8 @@ def animals_page(
         {
             "title": "İlanlar",
             "active": "animals",
-            "user": None,
+            "user": user,
+            "avatar": avatar,
             "items": items,
             "categories": CATEGORIES,
             "cities": CITIES,
@@ -261,16 +556,66 @@ def animals_page(
     )
 
 
+# İlan Detay
+@app.get("/animals/{pet_id}", response_class=HTMLResponse)
+def animal_detail(request: Request, pet_id: int) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    for pet in pets:
+        if pet.id == pet_id:
+            gallery = pet.images if pet.images else [pet.image]
+            return templates.TemplateResponse(
+                request,
+                "animal_detail.html",
+                {
+                    "title": pet.name,
+                    "active": "animals",
+                    "user": user,
+                    "avatar": avatar,
+                    "pet": pet,
+                    "gallery": gallery,
+                },
+            )
+    raise HTTPException(status_code=404, detail="Bulunamadı")
+
+
+# Başvuru Yap
+@app.post("/animals/{pet_id}/apply")
+def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    for pet in pets:
+        if pet.id == pet_id:
+            applications.append(
+                {
+                    "id": len(applications) + 1,
+                    "pet_name": pet.name,
+                    "species": pet.species,
+                    "breed": pet.breed,
+                    "age": pet.age,
+                    "gender": pet.gender,
+                    "city": pet.city,
+                    "date": "26.12.2026",
+                    "note": note.strip(),
+                    "status": "Beklemede",
+                }
+            )
+            return RedirectResponse(url="/applications", status_code=303)
+    raise HTTPException(status_code=404, detail="Bulunamadı")
+
+
 # Başvurularım
 @app.get("/applications", response_class=HTMLResponse)
 def applications_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
     return templates.TemplateResponse(
         request,
         "applications.html",
         {
             "title": "Başvurularım",
             "active": "applications",
-            "user": None,
+            "user": user,
+            "avatar": avatar,
             "items": applications,
         },
     )
@@ -289,13 +634,15 @@ def cancel_application(app_id: int) -> RedirectResponse:
 # Hakkımızda
 @app.get("/about", response_class=HTMLResponse)
 def about_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
     return templates.TemplateResponse(
         request,
         "about.html",
         {
             "title": "Hakkımızda",
             "active": "about",
-            "user": None,
+            "user": user,
+            "avatar": avatar,
         },
     )
 
@@ -313,14 +660,16 @@ SHOP_ITEMS = [
 # Bağış
 @app.get("/donate", response_class=HTMLResponse)
 def donate_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
     matched_count = sum(1 for p in pets if p.matched)
     return templates.TemplateResponse(
         request,
         "donate.html",
         {
-            "title": "Bağış",
+            "title": "Akvaryum",
             "active": "donate",
-            "user": None,
+            "user": user,
+            "avatar": avatar,
             "fish_count": matched_count,
             "balance": balance,
         },
@@ -345,7 +694,158 @@ def donate_pay_submit(amount: int = Form(...)) -> RedirectResponse:
     return RedirectResponse(url="/donate", status_code=303)
 
 
-# Mağaza
+# Giriş
+@app.get("/login", response_class=HTMLResponse)
+def login_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    return templates.TemplateResponse(
+        request, "login.html", {"title": "Giriş Yap", "active": "", "user": user, "avatar": avatar}
+    )
+
+
+@app.post("/login", response_class=HTMLResponse)
+def login_submit(
+    request: Request, email: str = Form(...), password: str = Form(...)
+) -> HTMLResponse:
+    u = users.get(email.strip().lower())
+    if not u or u["password"] != password:
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {"title": "Giriş Yap", "active": "", "user": None, "error": "E-posta veya şifre hatalı."},
+            status_code=400,
+        )
+    resp = RedirectResponse(url="/", status_code=303)
+    resp.set_cookie("petmatch_user", email.strip().lower(), httponly=True)
+    return resp
+
+
+# Kayıt
+@app.get("/register", response_class=HTMLResponse)
+def register_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    return templates.TemplateResponse(
+        request,
+        "register.html",
+        {
+            "title": "Kayıt Ol",
+            "active": "",
+            "user": user,
+            "avatar": avatar,
+            "presets": PRESET_AVATARS,
+            "cities": CITIES,
+        },
+    )
+
+
+@app.post("/register", response_class=HTMLResponse)
+def register_submit(
+    request: Request,
+    full_name: str = Form(...),
+    email: str = Form(...),
+    city: str = Form(...),
+    password: str = Form(...),
+    avatar_choice: str = Form(""),
+) -> HTMLResponse:
+    key = email.strip().lower()
+    if key in users:
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "title": "Kayıt Ol",
+                "active": "",
+                "user": None,
+                "presets": PRESET_AVATARS,
+                "cities": CITIES,
+                "error": "Bu e-posta zaten kayıtlı.",
+            },
+            status_code=400,
+        )
+    chosen = avatar_choice if avatar_choice in PRESET_AVATARS else random.choice(PRESET_AVATARS)
+    users[key] = {
+        "full_name": full_name.strip(),
+        "password": password,
+        "days": 1,
+        "city": city,
+        "avatar": chosen,
+    }
+    resp = RedirectResponse(url="/", status_code=303)
+    resp.set_cookie("petmatch_user", key, httponly=True)
+    return resp
+
+
+# Profil
+@app.get("/profile", response_class=HTMLResponse)
+def profile_page(request: Request) -> HTMLResponse:
+    user, days, avatar = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    return templates.TemplateResponse(
+        request,
+        "profile.html",
+        {
+            "title": "Profilim",
+            "active": "",
+            "user": user,
+            "avatar": avatar,
+            "days": days,
+            "presets": PRESET_AVATARS,
+        },
+    )
+
+
+@app.post("/profile/preset")
+def select_preset_avatar(request: Request, avatar_choice: str = Form(...)) -> RedirectResponse:
+    email = request.cookies.get("petmatch_user")
+    if not email or email not in users:
+        return RedirectResponse(url="/login", status_code=303)
+    if avatar_choice in PRESET_AVATARS:
+        users[email]["avatar"] = avatar_choice
+    return RedirectResponse(url="/profile", status_code=303)
+
+
+@app.post("/profile/avatar")
+async def upload_avatar(request: Request, file: UploadFile) -> RedirectResponse:
+    email = request.cookies.get("petmatch_user")
+    if not email or email not in users:
+        return RedirectResponse(url="/login", status_code=303)
+    uploads_dir = BASE_DIR / "static" / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    ext = Path(file.filename or "avatar.png").suffix or ".png"
+    safe_name = f"{email.replace('@', '_').replace('.', '_')}{ext}"
+    dest = uploads_dir / safe_name
+    dest.write_bytes(await file.read())
+    users[email]["avatar"] = f"/static/uploads/{safe_name}"
+    return RedirectResponse(url="/profile", status_code=303)
+
+
+# Üye Profili
+@app.get("/user/{owner_name}", response_class=HTMLResponse)
+def public_user_profile(request: Request, owner_name: str) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    for u in users.values():
+        if str(u["full_name"]).lower() == owner_name.lower():
+            return templates.TemplateResponse(
+                request,
+                "user_profile.html",
+                {
+                    "title": str(u["full_name"]),
+                    "active": "",
+                    "user": user,
+                    "avatar": avatar,
+                    "owner": u,
+                },
+            )
+    raise HTTPException(status_code=404, detail="Üye bulunamadı")
+
+
+# Çıkış
+@app.get("/logout")
+def logout() -> RedirectResponse:
+    resp = RedirectResponse(url="/", status_code=303)
+    resp.delete_cookie("petmatch_user")
+    return resp
 @app.get("/shop", response_class=HTMLResponse)
 def shop_page(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(

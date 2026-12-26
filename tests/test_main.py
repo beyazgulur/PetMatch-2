@@ -16,7 +16,7 @@ def test_filter_and_search() -> None:
     assert res.status_code == 200
     assert all(p["species"] == "Kedi" for p in res.json())
 
-    search = client.get("/api/pets?q=Oyuncu")
+    search = client.get("/api/pets?q=Meraklı")
     assert search.status_code == 200
     assert len(search.json()) >= 1
 
@@ -77,3 +77,29 @@ def test_donate_page() -> None:
     res = client.get("/donate")
     assert res.status_code == 200
     assert "Akvaryum" in res.text
+
+
+def test_auth_flow() -> None:
+    reg = client.post(
+        "/register",
+        data={"full_name": "Ali", "email": "ali@petmatch.com", "city": "İstanbul", "password": "123"},
+        follow_redirects=False,
+    )
+    assert reg.status_code == 303
+
+    login = client.post(
+        "/login",
+        data={"email": "ali@petmatch.com", "password": "123"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 303
+    assert "petmatch_user" in login.cookies
+
+    logout = client.get("/logout", follow_redirects=False)
+    assert logout.status_code == 303
+
+
+def test_animal_detail() -> None:
+    res = client.get("/animals/1")
+    assert res.status_code == 200
+    assert "Kara Kedi" in res.text

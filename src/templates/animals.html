@@ -54,13 +54,11 @@
                     <span class="badge">{{ a.species }}</span>
                 </a>
                 <div class="card-body">
-                    <h3><a href="/animals/{{ a.id }}">{{ a.name }}</a></h3>
-                    <div class="meta">{{ a.breed }} · {{ a.age }} · {{ a.gender }} · {{ a.city }}</div>
-                    <div class="card-foot">
-                        <span class="status {{ 'status-ok' if not a.matched else 'status-done' }}">
-                            {{ 'Yuva Bekliyor' if not a.matched else 'Sahiplendirildi' }}
-                        </span>
-                        <a class="btn btn-sm btn-ghost" href="/animals/{{ a.id }}">Detay</a>
+                    <h3 style="font-size: 1.35rem; font-weight: 800; margin-bottom: 0.3rem;"><a href="/animals/{{ a.id }}">{{ a.name }}</a></h3>
+                    <div class="meta" style="font-size: 0.98rem; font-weight: 600; color: #3d332a;">{{ a.breed }} · {{ a.age }} · {{ a.gender }} · {{ a.city }}</div>
+                    <p style="font-size: 0.95rem; line-height: 1.5; color: #231f1a; margin: 0.6rem 0 1rem;">{{ a.temperament }} — Sevecen, oyun oynamayı seven ve yeni yuvasına hemen alışabilecek harika bir dostumuz.</p>
+                    <div class="card-foot" style="justify-content: flex-end;">
+                        <a class="btn btn-sm" href="/animals/{{ a.id }}">Detay</a>
                     </div>
                 </div>
             </article>

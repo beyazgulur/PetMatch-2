@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width: 520px; margin: 2rem auto;">
+    <div class="card" style="padding: 2rem; text-align: center;">
+        <h1 class="page-title" style="margin-bottom: 1rem;">Profilim</h1>
+
+        <div style="margin-bottom: 1.2rem;">
+            {% if avatar %}
+                <img src="{{ avatar }}" alt="{{ user }}" style="width: 110px; height: 110px; border-radius: 50%; object-fit: cover; margin: 0 auto; border: 3px solid #2d6a4f;" />
+            {% else %}
+                <div style="width: 110px; height: 110px; border-radius: 50%; background: #2d6a4f; color: #fff; font-size: 2.5rem; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+                    {{ user[0]|upper }}
+                </div>
+            {% endif %}
+        </div>
+
+        <h3 style="margin-bottom: 0.25rem; color: #231f1a;">{{ user }}</h3>
+        <p style="color: #5c4f42; margin-bottom: 1.5rem; font-size: 0.9rem;">Hesap Yaşı: {{ days }} gün</p>
+
+        <form method="post" action="/profile/avatar" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 0.8rem; align-items: center; margin-bottom: 1.5rem;">
+            <input type="file" name="file" accept="image/*" required style="max-width: 100%;" />
+            <button class="btn btn-sm" type="submit">Bilgisayardan Fotoğraf Yükle</button>
+        </form>
+
+        <div style="border-top: 1px solid #d6c8b4; padding-top: 1.2rem;">
+            <p style="font-weight: 600; color: #231f1a; margin-bottom: 0.75rem; font-size: 0.92rem;">Veya Hazır Fotoğraflardan Seç:</p>
+            <form method="post" action="/profile/preset" style="display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center;">
+                {% for p in presets %}
+                <button type="submit" name="avatar_choice" value="{{ p }}" style="padding: 0; border: 3px solid {{ '#2d6a4f' if avatar == p else '#d6c8b4' }}; border-radius: 50%; background: none; cursor: pointer;">
+                    <img src="{{ p }}" alt="Avatar" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block;" />
+                </button>
+                {% endfor %}
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

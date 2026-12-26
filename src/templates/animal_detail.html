@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width: 960px; margin: 0 auto;">
+    <div style="margin-bottom: 1rem;">
+        <a class="btn btn-ghost btn-sm" href="/animals">&larr; İlanlara Dön</a>
+    </div>
+
+    <div class="card" style="padding: 2.2rem; min-height: 540px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; align-items: start;">
+        <div>
+            <div style="width: 100%; height: 460px; border-radius: 12px; overflow: hidden; border: 1px solid #d6c8b4; background: #faf7f2; display: flex; align-items: center; justify-content: center;">
+                <img id="mainPhoto" src="{{ pet.image }}" alt="{{ pet.name }}" style="width: 100%; height: 100%; object-fit: contain; display: block;" />
+            </div>
+            {% if gallery|length > 1 %}
+            <div style="display: flex; gap: 0.6rem; margin-top: 0.8rem; flex-wrap: wrap;">
+                {% for img in gallery %}
+                <img src="{{ img }}" alt="{{ pet.name }}" onclick="document.getElementById('mainPhoto').src='{{ img }}'" style="width: 72px; height: 72px; object-fit: cover; border-radius: 8px; cursor: pointer; border: 2px solid #d6c8b4;" />
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <div style="display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                    <h1 class="page-title" style="margin: 0;">{{ pet.name }}</h1>
+                    <span class="badge" style="position: static;">{{ pet.species }}</span>
+                </div>
+
+                <div style="display: grid; gap: 0.45rem; color: #231f1a; font-size: 0.95rem; margin-bottom: 1.2rem;">
+                    <div><strong>Cinsi:</strong> {{ pet.breed }}</div>
+                    <div><strong>Yaşı:</strong> {{ pet.age }}</div>
+                    <div><strong>Konum:</strong> {{ pet.city }}</div>
+                    <div><strong>Aşı Durumu:</strong> {{ pet.vaccinated }}</div>
+                    <div><strong>Kısırlaştırılma Durumu:</strong> {{ pet.neutered }}</div>
+                </div>
+
+                <div style="background: #faf7f2; border: 1px solid #d6c8b4; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-size: 0.92rem; color: #231f1a;">
+                    <strong style="color: #1b4332; display: block; margin-bottom: 0.25rem;">Hakkında</strong>
+                    <span>{{ pet.temperament }} — Çok oyuncu, insanlara çabuk alışan sevimli bir dostumuz.</span>
+                </div>
+
+                <div style="background: #faf7f2; border: 1px solid #d6c8b4; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.2rem; font-size: 0.92rem; color: #4a3f35;">
+                    <strong>İlan Sahibi:</strong>
+                    <a href="/user/{{ pet.owner }}" style="color: #1b4332; font-weight: 700; text-decoration: underline;">{{ pet.owner }}</a>
+                </div>
+            </div>
+
+            <div>
+                {% if not user %}
+                    <p style="color: #5c4f42; font-size: 0.9rem; margin-bottom: 0.6rem;">Başvuru yapabilmek için giriş yapmalısınız.</p>
+                    <a class="btn btn-sm" href="/login">Giriş Yap</a>
+                {% elif pet.matched %}
+                    <span class="status status-done">Bu dostumuz yuvasını buldu</span>
+                {% else %}
+                    <form method="post" action="/animals/{{ pet.id }}/apply" style="display: flex; flex-direction: column; gap: 0.7rem;">
+                        <textarea name="note" rows="3" required placeholder="İlan sahibine kısa bir not yazın..." style="width: 100%; padding: 0.7rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;"></textarea>
+                        <button class="btn" type="submit">İlana Başvur</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

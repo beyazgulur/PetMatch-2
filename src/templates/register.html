@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width: 460px; margin: 2rem auto;">
+    <div class="card" style="padding: 2rem;">
+        <h1 class="page-title" style="margin-bottom: 0.4rem;">Kayıt Ol</h1>
+        <p style="color: #5c4f42; margin-bottom: 1.5rem; font-size: 0.92rem;">
+            Yeni bir hesap oluştur, toprağına ilk tohumunu ek!
+        </p>
+
+        {% if error %}
+            <div style="background: #fee2e2; color: #991b1b; padding: 0.7rem 0.9rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem;">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form method="post" action="/register" style="display: flex; flex-direction: column; gap: 0.9rem;">
+            <div>
+                <label style="display: block; margin-bottom: 0.3rem; font-weight: 600; color: #231f1a;">Ad Soyad</label>
+                <input type="text" name="full_name" required placeholder="Adınız Soyadınız" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
+            </div>
+            <div>
+                <label style="display: block; margin-bottom: 0.3rem; font-weight: 600; color: #231f1a;">E-posta</label>
+                <input type="email" name="email" required placeholder="ornek@petmatch.com" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
+            </div>
+            <div>
+                <label style="display: block; margin-bottom: 0.3rem; font-weight: 600; color: #231f1a;">Şehir (Konum)</label>
+                <select name="city" required style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;">
+                    <option value="">Şehir seçin...</option>
+                    {% for c in cities %}
+                        <option value="{{ c }}">{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label style="display: block; margin-bottom: 0.3rem; font-weight: 600; color: #231f1a;">Şifre</label>
+                <input type="password" name="password" required placeholder="••••••" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
+            </div>
+            <div>
+                <label style="display: block; margin-bottom: 0.4rem; font-weight: 600; color: #231f1a;">Hazır Profil Fotoğrafı (İsteğe Bağlı)</label>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center;">
+                    {% for p in presets %}
+                    <label style="cursor: pointer;">
+                        <input type="radio" name="avatar_choice" value="{{ p }}" style="display: none;" onchange="document.querySelectorAll('.preset-opt').forEach(e=>e.style.borderColor='#d6c8b4'); this.nextElementSibling.style.borderColor='#2d6a4f';" />
+                        <img class="preset-opt" src="{{ p }}" alt="Avatar" style="width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 3px solid #d6c8b4;" />
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <button class="btn" type="submit" style="margin-top: 0.4rem;">Kayıt Ol</button>
+        </form>
+
+        <p style="margin-top: 1.2rem; text-align: center; color: #5c4f42; font-size: 0.9rem;">
+            Zaten hesabın var mı? <a href="/login" style="color: #1b4332; font-weight: 600;">Giriş Yap</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

@@ -1959,3 +1959,36 @@ option {
     background: #f3ece1 !important;
     color: #231f1a !important;
 }
+.topbar .user-chip {
+    color: #231f1a !important;
+    background: #e5dccd !important;
+    border: 1px solid #d6c8b4 !important;
+}
+.topbar .user-chip span {
+    color: #231f1a !important;
+    font-weight: 600;
+}
+.topbar .user-chip .avatar {
+    background: #2d6a4f !important;
+    color: #ffffff !important;
+}
+.topbar .btn-logout,
+.topbar .btn-logout:hover {
+    background: #dc2626 !important;
+    border-color: #b91c1c !important;
+    color: #ffffff !important;
+}
+.topbar .user-chip img.avatar {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    display: block !important;
+    padding: 0 !important;
+}
+.footer {
+    background: #efe8dc !important;
+    border-top: 1px solid #d6c8b4 !important;
+    color: #4a3f35 !important;
+    padding: 1.1rem 0 !important;
+}

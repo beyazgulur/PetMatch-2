@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="container page" style="padding-bottom: 1rem;">
+<div class="container page" style="margin-top: 2.5rem; padding-bottom: 1rem;">
     <div style="display: grid; grid-template-columns: 100px 1fr 54px; gap: 0.9rem; align-items: end;">
-        <div id="foodBox" draggable="true" title="Akvaryuma sürükle" style="text-align: center; cursor: grab; user-select: none; transition: transform 0.25s ease; align-self: center;">
+        <div id="foodBox" title="Akvaryumun üstüne sürükle" style="text-align: center; cursor: grab; user-select: none; transition: transform 0.2s ease; align-self: center; position: relative; z-index: 50; touch-action: none;">
             <div style="font-size: 4.2rem; line-height: 1;">🥫</div>
         </div>
 
@@ -105,30 +105,70 @@ const fishes = Array.from({ length: fishCount }, (_, i) => ({
 
 const foods = [];
 const foodBox = document.getElementById("foodBox");
+let draggingFood = false;
+let startX = 0;
+let startY = 0;
+let pourTimer = null;
+let lastClientX = 0;
 
-foodBox.addEventListener("dragstart", (e) => {
-  e.dataTransfer.setData("text/plain", "feed");
-  foodBox.style.transform = "rotate(-25deg)";
-});
-foodBox.addEventListener("dragend", () => {
-  foodBox.style.transform = "rotate(0deg)";
-});
-canvas.addEventListener("dragover", (e) => e.preventDefault());
-canvas.addEventListener("drop", (e) => {
-  e.preventDefault();
-  foodBox.style.transform = "rotate(-45deg)";
-  setTimeout(() => { foodBox.style.transform = "rotate(0deg)"; }, 350);
+function pourAt(clientX) {
   if (!isLoggedIn) return;
   const rect = canvas.getBoundingClientRect();
-  const dropX = ((e.clientX - rect.left) / rect.width) * canvas.width;
-  for (let i = 0; i < 6; i++) {
+  if (clientX < rect.left || clientX > rect.right) return;
+  const dropX = ((clientX - rect.left) / rect.width) * canvas.width;
+  for (let i = 0; i < 2; i++) {
     foods.push({
-      x: dropX + (Math.random() * 40 - 20),
-      y: 25 + Math.random() * 20,
-      vy: 1.2 + Math.random() * 0.6
+      x: dropX + (Math.random() * 20 - 10),
+      y: 8 + Math.random() * 8,
+      vy: 1.1 + Math.random() * 0.4
     });
   }
+}
+
+foodBox.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  draggingFood = true;
+  startX = e.clientX;
+  startY = e.clientY;
+  lastClientX = e.clientX;
+  foodBox.style.cursor = "grabbing";
+  foodBox.style.transition = "none";
+  foodBox.setPointerCapture(e.pointerId);
 });
+
+foodBox.addEventListener("pointermove", (e) => {
+  if (!draggingFood) return;
+  lastClientX = e.clientX;
+  const dx = e.clientX - startX;
+  const dy = e.clientY - startY;
+  const rect = canvas.getBoundingClientRect();
+  const overTop = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY <= rect.top + 80;
+
+  foodBox.style.transform = `translate(${dx}px, ${dy}px) rotate(${overTop ? -45 : -15}deg)`;
+
+  if (overTop && !pourTimer) {
+    pourAt(lastClientX);
+    pourTimer = setInterval(() => pourAt(lastClientX), 220);
+  } else if (!overTop && pourTimer) {
+    clearInterval(pourTimer);
+    pourTimer = null;
+  }
+});
+
+function stopFoodDrag() {
+  if (!draggingFood) return;
+  draggingFood = false;
+  if (pourTimer) {
+    clearInterval(pourTimer);
+    pourTimer = null;
+  }
+  foodBox.style.cursor = "grab";
+  foodBox.style.transition = "transform 0.25s ease";
+  foodBox.style.transform = "translate(0px, 0px) rotate(0deg)";
+}
+
+foodBox.addEventListener("pointerup", stopFoodDrag);
+foodBox.addEventListener("pointercancel", stopFoodDrag);
 
 function drawDecor() {
   if (decor.light > 0) {
@@ -196,8 +236,32 @@ function draw() {
   }
 
   for (const fish of fishes) {
-    fish.x += fish.vx;
-    if (fish.x < 40 || fish.x > canvas.width - 40) fish.vx *= -1;
+    if (foods.length > 0) {
+      let nearestIdx = 0;
+      let minDist = Infinity;
+      for (let i = 0; i < foods.length; i++) {
+        const dx = foods[i].x - fish.x;
+        const dy = foods[i].y - fish.y;
+        const d = dx * dx + dy * dy;
+        if (d < minDist) {
+          minDist = d;
+          nearestIdx = i;
+        }
+      }
+      const target = foods[nearestIdx];
+      const dx = target.x - fish.x;
+      const dy = target.y - fish.y;
+      if (Math.hypot(dx, dy) < 26) {
+        foods.splice(nearestIdx, 1);
+      } else {
+        fish.vx = dx >= 0 ? Math.abs(fish.vx) : -Math.abs(fish.vx);
+        fish.x += Math.sign(dx) * 1.4;
+        fish.y += Math.sign(dy) * 1.0;
+      }
+    } else {
+      fish.x += fish.vx;
+      if (fish.x < 40 || fish.x > canvas.width - 40) fish.vx *= -1;
+    }
     ctx.save();
     ctx.translate(fish.x, fish.y);
     if (fish.vx < 0) ctx.scale(-1, 1);
