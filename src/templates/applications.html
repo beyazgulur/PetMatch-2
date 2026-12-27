@@ -4,7 +4,7 @@
     <div class="section-head" style="margin-bottom: 20px;">
         <div>
             <h1 class="page-title" style="margin-bottom: 6px;">Başvurularım</h1>
-            <p style="color: #5c4f42; margin: 0;">Yaptığınız sahiplenme başvurularını buradan takip edebilirsiniz</p>
+            <p style="color: #5c4f42; margin: 0;">Başvurularınızı ve ilanlarınıza gelen istekleri buradan yönetebilirsiniz</p>
         </div>
         <a class="btn btn-sm" href="/animals">İlanlara Göz At</a>
     </div>
@@ -17,35 +17,83 @@
                 <a class="btn btn-ghost btn-sm" href="/register">Kayıt Ol</a>
             </div>
         </div>
-    {% elif not items %}
-        <div class="panel" style="background: #f3ece1; border: 1px solid #d6c8b4; border-radius: 12px; padding: 2rem; text-align: center;">
-            <p style="color: #4a3f35; margin-bottom: 1rem;">Henüz bir sahiplenme başvurunuz bulunmuyor.</p>
-            <a class="btn" href="/animals">İlanları İncele</a>
-        </div>
     {% else %}
-        <div class="grid">
-            {% for app in items %}
+        {% if incoming %}
+        <h2 style="color: #1b4332; margin: 1.2rem 0 0.75rem;">Gelen Başvurular</h2>
+        <div class="grid" style="margin-bottom: 1.8rem;">
+            {% for app in incoming %}
             <article class="card">
                 <div class="card-body">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
                         <h3 style="margin: 0;">{{ app.pet_name }}</h3>
-                        <span class="badge" style="position: static;">{{ app.species }}</span>
+                        <span class="badge" style="position: static;">{{ app.status }}</span>
                     </div>
-                    <div class="meta" style="margin-bottom: 0.4rem;">{{ app.breed }} · {{ app.age }} · {{ app.gender }} · {{ app.city }}</div>
-                    <div class="meta" style="margin-bottom: 0.6rem;">Başvuru Tarihi: <strong>{{ app.date }}</strong></div>
+                    <div class="meta" style="margin-bottom: 0.4rem;">Başvuran: <strong>{{ app.applicant }}</strong> · {{ app.date }}</div>
                     <p style="color: #4a3f35; font-size: 0.9rem; margin-bottom: 1rem;">{{ app.note }}</p>
-                    <div class="card-foot">
-                        <span class="status {{ 'status-ok' if app.status == 'Onaylandı' else 'status-done' }}">
-                            {{ app.status }}
-                        </span>
-                        <form method="post" action="/applications/{{ app.id }}/cancel" style="margin: 0;">
-                            <button class="btn btn-sm btn-ghost" type="submit">İptal Et</button>
-                        </form>
+                    <div class="card-foot" style="gap: 0.4rem; flex-wrap: wrap;">
+                        {% if app.status == 'Beklemede' %}
+                            <form method="post" action="/applications/{{ app.id }}/approve" style="margin: 0;"><button class="btn btn-sm" type="submit">Onayla</button></form>
+                            <form method="post" action="/applications/{{ app.id }}/reject" style="margin: 0;"><button class="btn btn-sm btn-ghost" type="submit">Reddet</button></form>
+                        {% elif app.status == 'Onaylandı' %}
+                            <a class="btn btn-sm" href="/applications/{{ app.id }}/chat">Sohbet</a>
+                            <form method="post" action="/applications/{{ app.id }}/adopt" style="margin: 0;"><button class="btn btn-sm" type="submit" style="background: #5c4332; border-color: #5c4332; color: #ffffff;">Sahiplendirildi</button></form>
+                        {% endif %}
                     </div>
                 </div>
             </article>
             {% endfor %}
         </div>
+        {% endif %}
+
+        {% set sections = [
+            ("Başvurduklarım", pending),
+            ("Onaylananlar", approved),
+            ("Reddedilenler", rejected),
+            ("Sahiplendiklerim", adopted)
+        ] %}
+        {% for title, list_items in sections %}
+        <h2 style="color: #1b4332; margin: 1.2rem 0 0.75rem;">{{ title }}</h2>
+        {% if not list_items %}
+            <p style="color: #6b5e50; margin-bottom: 1.2rem;">Bu bölümde kayıt yok.</p>
+        {% else %}
+            <div class="grid" style="margin-bottom: 1.5rem;">
+                {% for app in list_items %}
+                <article class="card">
+                    <div class="card-body">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <h3 style="margin: 0;">{{ app.pet_name }}</h3>
+                            <span class="badge" style="position: static;">{{ app.species }}</span>
+                        </div>
+                        <div class="meta" style="margin-bottom: 0.4rem;">{{ app.breed }} · {{ app.age }} · {{ app.gender }} · {{ app.city }}</div>
+                        <div class="meta" style="margin-bottom: 0.6rem;">Başvuru Tarihi: <strong>{{ app.date }}</strong></div>
+                        {% if app.owner and app.adopter %}
+                            <p style="color: #4a3f35; font-size: 0.9rem; margin-bottom: 1rem;">
+                                Sahibi: <a href="/user/{{ app.owner }}" style="color: #1b4332; font-weight: 700; text-decoration: underline;">{{ app.owner }}</a> →
+                                Sahiplenen: <a href="/user/{{ app.adopter }}" style="color: #1b4332; font-weight: 700; text-decoration: underline;">{{ app.adopter }}</a>
+                            </p>
+                        {% else %}
+                            <p style="color: #4a3f35; font-size: 0.9rem; margin-bottom: 1rem;">{{ app.note }}</p>
+                        {% endif %}
+                        <div class="card-foot" style="gap: 0.4rem;">
+                            <span class="status {{ 'status-ok' if app.status in ['Onaylandı', 'Sahiplendirildi'] else 'status-done' }}">{{ app.status }}</span>
+                            {% if app.pet_id and app.status == 'Sahiplendirildi' %}
+                                <a class="btn btn-sm" href="/animals/{{ app.pet_id }}">Detay</a>
+                            {% endif %}
+                            {% if app.status == 'Onaylandı' %}
+                                <a class="btn btn-sm" href="/applications/{{ app.id }}/chat">Sohbet</a>
+                            {% endif %}
+                            {% if app.status in ['Beklemede', 'Reddedildi'] %}
+                                <form method="post" action="/applications/{{ app.id }}/cancel" style="margin: 0;">
+                                    <button class="btn btn-sm btn-ghost" type="submit">Sil</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endfor %}
     {% endif %}
 </div>
 {% endblock %}

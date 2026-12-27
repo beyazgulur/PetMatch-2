@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
@@ -9,8 +10,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
+from src.db import get_conn, init_db
+
 BASE_DIR = Path(__file__).resolve().parent
 
+init_db()
 app = FastAPI(title="PetMatch", version="1.0.0")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
@@ -28,6 +32,7 @@ class Pet(BaseModel):
     vaccinated: str = "Aşılı"
     neutered: str = "Kısırlaştırılmış"
     owner: str = "PetMatch Üyesi"
+    adopter: str | None = None
     image: str
     images: list[str] = []
     matched: bool = False
@@ -394,8 +399,137 @@ pets: list[Pet] = [
         owner="Ada Kaymaz",
         image="/static/images/pet-22-1.jpg",
     ),
+    Pet(
+        id=23,
+        name="Pembik",
+        species="Su Canlısı",
+        breed="Aksolotl",
+        age="1 Yaş",
+        gender="Dişi",
+        city="İstanbul",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Lucy Green",
+        adopter="Semih Şanlıkılıç",
+        image="/static/images/pet-23-1.jpg",
+        matched=True,
+    ),
+    Pet(
+        id=24,
+        name="Dünya",
+        species="Su Canlısı",
+        breed="Yengeç",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="İzmir",
+        temperament="Hareketli",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Daniel Horstel",
+        adopter="Selma Hür",
+        image="/static/images/pet-24-1.jpg",
+        matched=True,
+    ),
+    Pet(
+        id=25,
+        name="Renk",
+        species="Sürüngen",
+        breed="Bukalemun",
+        age="1 Yaş",
+        gender="Erkek",
+        city="İzmir",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Daniel Horstel",
+        adopter="Selma Hür",
+        image="/static/images/pet-25-1.jpg",
+        matched=True,
+    ),
+    Pet(
+        id=26,
+        name="Pamuk",
+        species="Diğer",
+        breed="Gelincik",
+        age="1 Yaş",
+        gender="Dişi",
+        city="Eskişehir",
+        temperament="Oyuncu",
+        vaccinated="Aşılı",
+        neutered="Yok",
+        owner="Melda Güz",
+        adopter="Lale Kal",
+        image="/static/images/pet-26-1.jpg",
+        images=["/static/images/pet-26-1.jpg", "/static/images/pet-26-2.jpg"],
+        matched=True,
+    ),
+    Pet(
+        id=27,
+        name="İpek Böcekleri",
+        species="Eklembacaklı",
+        breed="İpek Böceği",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="Aydın",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Ada Kaymaz",
+        adopter="Poyraz Serttaş",
+        image="/static/images/pet-27-1.jpg",
+        matched=True,
+    ),
+    Pet(
+        id=28,
+        name="Maçiko",
+        species="Kuş",
+        breed="Muhabbet Kuşu",
+        age="1 Yaş",
+        gender="Erkek",
+        city="Aydın",
+        temperament="Neşeli",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Ada Kaymaz",
+        adopter="Poyraz Serttaş",
+        image="/static/images/pet-28-1.jpg",
+        matched=True,
+    ),
+    Pet(
+        id=29,
+        name="Çöpçü",
+        species="Su Canlısı",
+        breed="Çöpçü Balığı",
+        age="1 Yaş",
+        gender="Bilinmiyor",
+        city="Sinop",
+        temperament="Sakin",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Osman Batmaz",
+        adopter="Deniz Işıldak",
+        image="/static/images/pet-29-1.jpg",
+        matched=True,
+    ),
+    Pet(
+        id=30,
+        name="Geyda",
+        species="Eklembacaklı",
+        breed="Geyik Böceği",
+        age="1 Yaş",
+        gender="Erkek",
+        city="Samsun",
+        temperament="Güçlü",
+        vaccinated="Yok",
+        neutered="Yok",
+        owner="Şevval Aksoy",
+        adopter="Toprak Yaş",
+        image="/static/images/pet-30-1.jpg",
+        matched=True,
+    ),
 ]
-next_id = 23
+next_id = 31
 
 applications: list[dict[str, object]] = []
 
@@ -414,7 +548,7 @@ def get_pets(
     gender: str | None = None,
     q: str | None = None,
 ) -> list[Pet]:
-    result = pets
+    result = [p for p in pets if not p.matched]
     if species and species.lower() != "tümü":
         result = [p for p in result if p.species.lower() == species.lower()]
     if city and city.lower() != "tümü":
@@ -489,14 +623,39 @@ users: dict[str, dict[str, object]] = {
     "yigitali@petmatch.com": {"full_name": "Yiğit Ali Güngörmez", "password": "123", "days": 1, "city": "Ardahan", "avatar": "/static/images/avatars/member-9.jpg"},
     "melike@petmatch.com": {"full_name": "Melike Sönmez", "password": "123", "days": 35, "city": "Kayseri", "avatar": "/static/images/avatars/member-10.jpg"},
     "ada@petmatch.com": {"full_name": "Ada Kaymaz", "password": "123", "days": 15, "city": "Aydın", "avatar": "/static/images/avatars/member-11.jpg"},
+    "semih@petmatch.com": {"full_name": "Semih Şanlıkılıç", "password": "123", "days": 5, "city": "İstanbul", "avatar": "/static/images/avatars/member-12.jpg"},
+    "selma@petmatch.com": {"full_name": "Selma Hür", "password": "123", "days": 7, "city": "İzmir", "avatar": "/static/images/avatars/member-13.jpg"},
+    "lale@petmatch.com": {"full_name": "Lale Kal", "password": "123", "days": 2, "city": "Eskişehir", "avatar": "/static/images/avatars/member-14.jpg"},
+    "poyraz@petmatch.com": {"full_name": "Poyraz Serttaş", "password": "123", "days": 7, "city": "Aydın", "avatar": "/static/images/avatars/member-15.jpg"},
+    "deniz@petmatch.com": {"full_name": "Deniz Işıldak", "password": "123", "days": 3, "city": "Sinop", "avatar": "/static/images/avatars/member-16.jpg"},
+    "toprak@petmatch.com": {"full_name": "Toprak Yaş", "password": "123", "days": 2, "city": "Samsun", "avatar": "/static/images/avatars/member-17.jpg"},
 }
+
+
+def seed_users() -> None:
+    with get_conn() as conn:
+        for email, u in users.items():
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO users (email, full_name, password, days, city, avatar)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (email, u["full_name"], u["password"], u["days"], u["city"], u["avatar"]),
+            )
+        conn.commit()
+
+
+seed_users()
 
 
 def get_current_user(request: Request) -> tuple[str | None, int, str | None]:
     email = request.cookies.get("petmatch_user")
-    if email and email in users:
-        u = users[email]
-        return str(u["full_name"]), int(u["days"]), u.get("avatar")  # type: ignore[arg-type]
+    if not email:
+        return None, 0, None
+    with get_conn() as conn:
+        row = conn.execute("SELECT full_name, days, avatar FROM users WHERE email = ?", (email,)).fetchone()
+    if row:
+        return str(row["full_name"]), int(row["days"]), str(row["avatar"])
     return None, 0, None
 
 
@@ -589,13 +748,16 @@ def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> Redir
             applications.append(
                 {
                     "id": len(applications) + 1,
+                    "pet_id": pet.id,
                     "pet_name": pet.name,
                     "species": pet.species,
                     "breed": pet.breed,
                     "age": pet.age,
                     "gender": pet.gender,
                     "city": pet.city,
-                    "date": "26.12.2026",
+                    "applicant": user,
+                    "owner": pet.owner,
+                    "date": "27.12.2026",
                     "note": note.strip(),
                     "status": "Beklemede",
                 }
@@ -608,6 +770,34 @@ def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> Redir
 @app.get("/applications", response_class=HTMLResponse)
 def applications_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
+    pending = [a for a in applications if a.get("applicant") == user and a["status"] == "Beklemede"]
+    approved = [a for a in applications if a.get("applicant") == user and a["status"] == "Onaylandı"]
+    rejected = [a for a in applications if a.get("applicant") == user and a["status"] == "Reddedildi"]
+    adopted = [a for a in applications if a.get("applicant") == user and a["status"] == "Sahiplendirildi"]
+    for p in pets:
+        if (
+            p.matched
+            and (p.owner == user or p.adopter == user)
+            and not any(a.get("pet_id") == p.id for a in adopted)
+        ):
+            adopted.append(
+                    {
+                        "id": p.id,
+                        "pet_id": p.id,
+                        "pet_name": p.name,
+                        "species": p.species,
+                        "breed": p.breed,
+                        "age": p.age,
+                        "gender": p.gender,
+                        "city": p.city,
+                        "owner": p.owner,
+                        "adopter": p.adopter,
+                        "date": "27.12.2026",
+                        "note": f"Sahibi: {p.owner} → Sahiplenen: {p.adopter or '-'}",
+                    "status": "Sahiplendirildi",
+                }
+            )
+    incoming = [a for a in applications if a.get("owner") == user]
     return templates.TemplateResponse(
         request,
         "applications.html",
@@ -616,9 +806,105 @@ def applications_page(request: Request) -> HTMLResponse:
             "active": "applications",
             "user": user,
             "avatar": avatar,
-            "items": applications,
+            "pending": pending,
+            "approved": approved,
+            "rejected": rejected,
+            "adopted": adopted,
+            "incoming": incoming,
         },
     )
+
+
+# Başvuru Onay / Red / Sahiplendirildi / Sil
+@app.post("/applications/{app_id}/approve")
+def approve_application(app_id: int) -> RedirectResponse:
+    for item in applications:
+        if item["id"] == app_id:
+            item["status"] = "Onaylandı"
+            break
+    return RedirectResponse(url="/applications", status_code=303)
+
+
+@app.post("/applications/{app_id}/reject")
+def reject_application(app_id: int) -> RedirectResponse:
+    for item in applications:
+        if item["id"] == app_id:
+            item["status"] = "Reddedildi"
+            break
+    return RedirectResponse(url="/applications", status_code=303)
+
+
+@app.post("/applications/{app_id}/adopt")
+def adopt_application(app_id: int) -> RedirectResponse:
+    for item in applications:
+        if item["id"] == app_id:
+            item["status"] = "Sahiplendirildi"
+            for pet in pets:
+                if pet.id == item.get("pet_id"):
+                    pet.matched = True
+                    break
+            break
+    return RedirectResponse(url="/applications", status_code=303)
+
+
+# Sohbet
+@app.get("/chat", response_class=HTMLResponse)
+def chat_list_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+    chats = [
+        a
+        for a in applications
+        if a["status"] in ("Onaylandı", "Sahiplendirildi")
+        and (a.get("applicant") == user or a.get("owner") == user)
+    ]
+    return templates.TemplateResponse(
+        request,
+        "chat_list.html",
+        {"title": "Sohbet", "active": "chat", "user": user, "avatar": avatar, "chats": chats},
+    )
+
+
+@app.get("/applications/{app_id}/chat", response_class=HTMLResponse)
+def chat_page(request: Request, app_id: int) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+    app_item = next((a for a in applications if a["id"] == app_id), None)
+    if not app_item or app_item["status"] not in ("Onaylandı", "Sahiplendirildi"):
+        raise HTTPException(status_code=403, detail="Sohbet yetkisi yok")
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT sender, text, created_at FROM messages WHERE app_id = ? ORDER BY id",
+            (app_id,),
+        ).fetchall()
+    return templates.TemplateResponse(
+        request,
+        "chat.html",
+        {
+            "title": "Sohbet",
+            "active": "chat",
+            "user": user,
+            "avatar": avatar,
+            "app": app_item,
+            "messages": [dict(r) for r in rows],
+        },
+    )
+
+
+@app.post("/applications/{app_id}/chat")
+def send_chat(request: Request, app_id: int, text: str = Form(...)) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO messages (app_id, sender, text, created_at) VALUES (?, ?, ?, ?)",
+            (app_id, user, text.strip(), datetime.now().strftime("%H:%M")),
+        )
+        conn.commit()
+    return RedirectResponse(url=f"/applications/{app_id}/chat", status_code=303)
 
 
 # Başvuru İptal
@@ -661,7 +947,11 @@ SHOP_ITEMS = [
 @app.get("/donate", response_class=HTMLResponse)
 def donate_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
-    matched_count = sum(1 for p in pets if p.matched)
+    fish_count = (
+        sum(1 for p in pets if p.matched and (p.owner == user or p.adopter == user))
+        if user
+        else 0
+    )
     return templates.TemplateResponse(
         request,
         "donate.html",
@@ -670,7 +960,7 @@ def donate_page(request: Request) -> HTMLResponse:
             "active": "donate",
             "user": user,
             "avatar": avatar,
-            "fish_count": matched_count,
+            "fish_count": fish_count,
             "balance": balance,
         },
     )
@@ -826,6 +1116,11 @@ def public_user_profile(request: Request, owner_name: str) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
     for u in users.values():
         if str(u["full_name"]).lower() == owner_name.lower():
+            owner_fish = sum(
+                1
+                for p in pets
+                if p.matched and (p.owner == u["full_name"] or p.adopter == u["full_name"])
+            )
             return templates.TemplateResponse(
                 request,
                 "user_profile.html",
@@ -835,6 +1130,7 @@ def public_user_profile(request: Request, owner_name: str) -> HTMLResponse:
                     "user": user,
                     "avatar": avatar,
                     "owner": u,
+                    "fish_count": owner_fish,
                 },
             )
     raise HTTPException(status_code=404, detail="Üye bulunamadı")

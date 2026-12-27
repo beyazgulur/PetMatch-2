@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width: 820px; margin: 0 auto; padding-bottom: 1rem;">
+    <div style="margin-bottom: 0.9rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem;">
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <a class="btn btn-ghost btn-sm" href="/chat">&larr; Sohbetlere Dön</a>
+            <div style="display: flex; gap: 0.4rem; align-items: center;" title="Sohbet Teması">
+                <button type="button" onclick="setChatTheme('#1f2421','#f3f4f6','#2b302c','#ffffff','#1f2421')" style="width:24px;height:24px;border-radius:50%;background:#1f2421;border:2px solid #d6c8b4;cursor:pointer;"></button>
+                <button type="button" onclick="setChatTheme('#ffffff','#231f1a','#e5e7eb','#9ca3af','#ffffff')" style="width:24px;height:24px;border-radius:50%;background:#ffffff;border:2px solid #d6c8b4;cursor:pointer;"></button>
+                <button type="button" onclick="setChatTheme('#fef3c7','#231f1a','#fffbeb','#d97706','#ffffff')" style="width:24px;height:24px;border-radius:50%;background:#fde68a;border:2px solid #d6c8b4;cursor:pointer;"></button>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.7rem;">
+            <strong style="color: #1b4332;">{{ app.owner if app.applicant == user else app.applicant }}</strong>
+            <button type="button" onclick="alert('Kullanıcı şikayeti alındı.')" class="btn btn-sm btn-ghost" style="color: #b91c1c; border-color: #fca5a5;">🚩 Şikayet Et</button>
+        </div>
+    </div>
+
+    <div id="chatBox" style="padding: 1.25rem; margin-bottom: 1rem; height: calc(100vh - 230px); min-height: 540px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; background: #ffffff; border: 1px solid #d6c8b4; border-radius: 12px;">
+        <div style="text-align: center; font-size: 0.8rem; color: #6b5e50; margin-bottom: 0.3rem;">
+            <span style="background: #efe8dc; padding: 0.2rem 0.75rem; border-radius: 999px;">Bugün</span>
+        </div>
+        {% if not messages %}
+            <p style="color: #6b5e50; text-align: center; margin: auto;">Henüz mesaj yok. İlk mesajı gönderin!</p>
+        {% else %}
+            {% for m in messages %}
+            <div class="{{ 'msg-mine' if m.sender == user else 'msg-other' }}" style="padding: 0.65rem 0.9rem; border-radius: 10px; max-width: 78%; {{ 'align-self: flex-end; background: #2d6a4f; color: #fff;' if m.sender == user else 'align-self: flex-start; background: #faf7f2; border: 1px solid #d6c8b4; color: #231f1a;' }}">
+                <div style="font-size: 0.75rem; opacity: 0.85; margin-bottom: 0.2rem;">{{ m.sender }} · {{ m.created_at }}</div>
+                <div>{{ m.text }}</div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <form method="post" action="/applications/{{ app.id }}/chat" style="display: flex; gap: 0.6rem;">
+        <input id="msgInput" type="text" name="text" required placeholder="Mesajınızı yazın..." style="flex: 1; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
+        <button id="sendBtn" class="btn" type="submit">Gönder</button>
+    </form>
+</div>
+
+<script>
+const THEME_KEY = "petmatch_chat_theme_{{ user }}";
+function setChatTheme(bg, fg, inputBg, btnBg, btnFg) {
+  const box = document.getElementById("chatBox");
+  const inp = document.getElementById("msgInput");
+  const btn = document.getElementById("sendBtn");
+  box.style.backgroundColor = bg;
+  box.style.color = fg;
+  inp.style.backgroundColor = inputBg;
+  inp.style.color = fg;
+  btn.style.backgroundColor = btnBg;
+  btn.style.borderColor = btnBg;
+  btn.style.color = btnFg;
+  document.querySelectorAll(".msg-mine").forEach(el => {
+    el.style.backgroundColor = btnBg;
+    el.style.color = btnFg;
+  });
+  localStorage.setItem(THEME_KEY, JSON.stringify([bg, fg, inputBg, btnBg, btnFg]));
+}
+const savedTheme = localStorage.getItem(THEME_KEY);
+if (savedTheme) {
+  setChatTheme(...JSON.parse(savedTheme));
+} else {
+  setChatTheme('#fef3c7', '#231f1a', '#fffbeb', '#d97706', '#ffffff');
+}
+</script>
+{% endblock %}

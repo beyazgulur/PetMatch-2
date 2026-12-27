@@ -24,10 +24,11 @@
 <script>
 const canvas = document.getElementById("ownerTank");
 const ctx = canvas.getContext("2d");
-const fishes = Array.from({ length: 3 }, (_, i) => ({
-  x: 120 + i * 200,
-  y: 110 + (i % 2) * 70,
-  vx: (i % 2 === 0 ? 1 : -1) * (1.1 + i * 0.2),
+const fishCount = Number("{{ fish_count }}");
+const fishes = Array.from({ length: fishCount }, (_, i) => ({
+  x: 100 + (i % 5) * 140,
+  y: 90 + (i % 3) * 65,
+  vx: (i % 2 === 0 ? 1 : -1) * (1.1 + (i % 3) * 0.2),
   color: ["#d96b27", "#2d6a4f", "#8b5e3c"][i % 3]
 }));
 
