@@ -25,11 +25,17 @@
 const canvas = document.getElementById("ownerTank");
 const ctx = canvas.getContext("2d");
 const fishCount = Number("{{ fish_count }}");
+const fishSprites = {
+  right: [new Image(), new Image()]
+};
+fishSprites.right[0].src = "/static/images/fish/right-1.png";
+fishSprites.right[1].src = "/static/images/fish/right-2.png";
+
 const fishes = Array.from({ length: fishCount }, (_, i) => ({
-  x: 100 + (i % 5) * 140,
-  y: 90 + (i % 3) * 65,
-  vx: (i % 2 === 0 ? 1 : -1) * (1.1 + (i % 3) * 0.2),
-  color: ["#d96b27", "#2d6a4f", "#8b5e3c"][i % 3]
+  x: 70 + Math.random() * (canvas.width - 140),
+  y: 65 + Math.random() * (canvas.height - 130),
+  vx: (i % 2 === 0 ? 1 : -1) * (1.1 + Math.random() * 0.5),
+  frame: i * 15
 }));
 
 function draw() {
@@ -45,26 +51,20 @@ function draw() {
   ctx.fillRect(0, canvas.height - 28, canvas.width, 28);
 
   for (const fish of fishes) {
+    fish.frame = (fish.frame || 0) + 1;
     fish.x += fish.vx;
-    if (fish.x < 40 || fish.x > canvas.width - 40) fish.vx *= -1;
-    ctx.save();
-    ctx.translate(fish.x, fish.y);
-    if (fish.vx < 0) ctx.scale(-1, 1);
-    ctx.fillStyle = fish.color;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 20, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-18, 0);
-    ctx.lineTo(-30, -9);
-    ctx.lineTo(-30, 9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(10, -3, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (fish.x < 50) { fish.x = 50; fish.vx = Math.abs(fish.vx); }
+    if (fish.x > canvas.width - 50) { fish.x = canvas.width - 50; fish.vx = -Math.abs(fish.vx); }
+    const bob = Math.sin(fish.frame * 0.08) * 3;
+    const step = Math.floor(fish.frame / 14) % 2;
+    const sprite = fishSprites.right[step];
+    if (sprite && sprite.complete) {
+      ctx.save();
+      ctx.translate(fish.x, fish.y + bob);
+      if (fish.vx < 0) ctx.scale(-1, 1);
+      ctx.drawImage(sprite, -28, -28, 56, 56);
+      ctx.restore();
+    }
   }
   requestAnimationFrame(draw);
 }

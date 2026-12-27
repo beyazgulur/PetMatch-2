@@ -73,8 +73,8 @@ def test_about_page() -> None:
     assert "Hakkımızda" in res.text
 
 
-def test_donate_page() -> None:
-    res = client.get("/donate")
+def test_aquarium_page() -> None:
+    res = client.get("/aquarium")
     assert res.status_code == 200
     assert "Akvaryum" in res.text
 

@@ -943,9 +943,9 @@ SHOP_ITEMS = [
 ]
 
 
-# Bağış
-@app.get("/donate", response_class=HTMLResponse)
-def donate_page(request: Request) -> HTMLResponse:
+# Akvaryum
+@app.get("/aquarium", response_class=HTMLResponse)
+def aquarium_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
     fish_count = (
         sum(1 for p in pets if p.matched and (p.owner == user or p.adopter == user))
@@ -957,7 +957,7 @@ def donate_page(request: Request) -> HTMLResponse:
         "donate.html",
         {
             "title": "Akvaryum",
-            "active": "donate",
+            "active": "aquarium",
             "user": user,
             "avatar": avatar,
             "fish_count": fish_count,

@@ -11,10 +11,7 @@
 
             <div id="editOverlay" style="display: none; position: absolute; inset: 0.65rem; pointer-events: auto;">
                 <button type="button" class="zone-box" data-zone="light" style="position:absolute; top:2%; left:2%; width:96%; height:10%;">Işıklandırma</button>
-                <button type="button" class="zone-box" data-zone="plant" style="position:absolute; top:18%; left:4%; width:20%; height:66%;">Bitki</button>
-                <button type="button" class="zone-box" data-zone="castle" style="position:absolute; top:38%; left:38%; width:24%; height:46%;">Şato</button>
-                <button type="button" class="zone-box" data-zone="chest" style="position:absolute; top:64%; left:72%; width:18%; height:20%;">Sandık</button>
-                <button type="button" class="zone-box" data-zone="ground" style="position:absolute; bottom:2%; left:2%; width:96%; height:10%;">Zemin Taşları</button>
+                <button type="button" class="zone-box" data-zone="decor" style="position:absolute; top:16%; left:2%; width:96%; height:72%;">Akvaryum Süsü Seç (Tek Seçim)</button>
             </div>
         </div>
 
@@ -53,15 +50,23 @@ const ctx = canvas.getContext("2d");
 const isLoggedIn = {{ 'true' if user else 'false' }};
 const fishCount = isLoggedIn ? Math.max(1, Number("{{ fish_count }}")) : 0;
 
-const ZONE_CHOICES = {
-  light: { label: "Işıklandırma", options: ["Boş Bırak", "Gün Işığı", "Gün Batımı", "Ay Işığı"] },
-  plant: { label: "Bitki", options: ["Boş Bırak", "Yeşil Yosun", "Uzun Sazlık", "Mercan"] },
-  castle: { label: "Şato", options: ["Boş Bırak", "Taş Şato", "Batık Gemi", "Ahşap Köprü"] },
-  chest: { label: "Sandık", options: ["Boş Bırak", "Hazine Sandığı", "İstiridye", "Antik Küp"] },
-  ground: { label: "Zemin Taşları", options: ["Boş Bırak", "Doğal Kum", "Nehir Çakılı", "Koyu Bazalt"] }
+const LIGHT_OPTIONS = ["Boş Bırak", "Gün Işığı LED", "Gün Batımı LED", "Mavi LED"];
+const DECOR_TYPES = {
+  gemi: { label: "Gemi", files: ["gemi-1.png", "gemi-2.png", "gemi-3.png"] },
+  mercan: { label: "Mercan", files: ["mercan-1.png", "mercan-2.png", "mercan-3.png"] },
+  kulube: { label: "Kulübe", files: ["kulube-1.png", "kulube-2.png", "kulube-3.png"] },
+  sato: { label: "Şato", files: ["sato-1.png", "sato-2.png", "sato-3.png"] }
 };
 
-const decor = { light: 0, plant: 0, castle: 0, chest: 0, ground: 0 };
+const state = { light: 0, decor: "", activeType: "gemi" };
+const decorCache = {};
+Object.values(DECOR_TYPES).forEach(t => {
+  t.files.forEach(f => {
+    const img = new Image();
+    img.src = `/static/images/decor/${f}`;
+    decorCache[f] = img;
+  });
+});
 let editMode = false;
 
 const editOverlay = document.getElementById("editOverlay");
@@ -80,27 +85,74 @@ document.querySelectorAll(".zone-box").forEach(btn => {
     document.querySelectorAll(".zone-box").forEach(b => b.classList.remove("selected"));
     btn.classList.add("selected");
     const zone = btn.dataset.zone;
-    const cfg = ZONE_CHOICES[zone];
-    zoneTitle.textContent = cfg.label;
-    zoneOptions.innerHTML = cfg.options.map((opt, idx) => `
-      <button type="button" class="btn btn-sm ${decor[zone] === idx ? '' : 'btn-ghost'}" data-idx="${idx}">${opt}</button>
-    `).join("");
-    optionsBar.style.display = "flex";
-
-    zoneOptions.querySelectorAll("button").forEach(optBtn => {
-      optBtn.addEventListener("click", () => {
-        decor[zone] = Number(optBtn.dataset.idx);
-        btn.click();
+    if (zone === "light") {
+      zoneTitle.textContent = "Işıklandırma";
+      zoneOptions.innerHTML = LIGHT_OPTIONS.map((opt, idx) => `
+        <button type="button" class="btn btn-sm ${state.light === idx ? '' : 'btn-ghost'}" data-idx="${idx}">${opt}</button>
+      `).join("");
+      zoneOptions.querySelectorAll("button").forEach(optBtn => {
+        optBtn.addEventListener("click", () => {
+          state.light = Number(optBtn.dataset.idx);
+          btn.click();
+        });
       });
-    });
+    } else {
+      zoneTitle.textContent = "Akvaryum Süsü";
+      const typeBtns = Object.entries(DECOR_TYPES).map(([k, v]) => `
+        <button type="button" class="btn btn-sm type-btn ${state.activeType === k ? '' : 'btn-ghost'}" data-type="${k}">${v.label}</button>
+      `).join("");
+      const colorBtns = DECOR_TYPES[state.activeType].files.map(f => `
+        <button type="button" class="color-btn" data-file="${f}" style="padding:4px;border-radius:8px;border:2px solid ${state.decor === f ? '#2d6a4f' : '#d6c8b4'};background:#fff;cursor:pointer;">
+          <img src="/static/images/decor/${f}" alt="${f}" style="height:52px;width:96px;object-fit:contain;display:block;" />
+        </button>
+      `).join("");
+      zoneOptions.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:0.65rem;width:100%;">
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-sm color-btn ${state.decor === '' ? '' : 'btn-ghost'}" data-file="">✕ Boş</button>
+            ${typeBtns}
+          </div>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+            ${colorBtns}
+          </div>
+        </div>
+      `;
+      zoneOptions.querySelectorAll(".type-btn").forEach(tBtn => {
+        tBtn.addEventListener("click", () => {
+          state.activeType = tBtn.dataset.type;
+          btn.click();
+        });
+      });
+      zoneOptions.querySelectorAll(".color-btn").forEach(optBtn => {
+        optBtn.addEventListener("click", () => {
+          state.decor = optBtn.dataset.file;
+          btn.click();
+        });
+      });
+    }
+    optionsBar.style.display = "flex";
   });
 });
 
+const fishSprites = {
+  left: [new Image(), new Image()],
+  right: [new Image(), new Image()],
+  front: new Image(),
+  back: new Image()
+};
+fishSprites.left[0].src = "/static/images/fish/left-1.png";
+fishSprites.left[1].src = "/static/images/fish/left-1.png";
+fishSprites.right[0].src = "/static/images/fish/right-1.png";
+fishSprites.right[1].src = "/static/images/fish/right-2.png";
+fishSprites.front.src = "/static/images/fish/front.png";
+fishSprites.back.src = "/static/images/fish/back.png";
+
 const fishes = Array.from({ length: fishCount }, (_, i) => ({
-  x: 120 + i * 140,
-  y: 160 + (i % 3) * 70,
-  vx: (i % 2 === 0 ? 1 : -1) * (1.2 + (i % 3) * 0.3),
-  color: ["#d96b27", "#2d6a4f", "#8b5e3c"][i % 3]
+  x: 80 + Math.random() * (canvas.width - 160),
+  y: 75 + Math.random() * (canvas.height - 150),
+  targetY: 75 + Math.random() * (canvas.height - 150),
+  vx: (i % 2 === 0 ? 1 : -1) * (1.2 + Math.random() * 0.6),
+  frame: i * 15
 }));
 
 const foods = [];
@@ -171,37 +223,23 @@ foodBox.addEventListener("pointerup", stopFoodDrag);
 foodBox.addEventListener("pointercancel", stopFoodDrag);
 
 function drawDecor() {
-  if (decor.light > 0) {
-    const colors = ["", "rgba(254,240,138,0.35)", "rgba(251,146,60,0.3)", "rgba(147,197,253,0.35)"];
-    ctx.fillStyle = colors[decor.light];
-    ctx.fillRect(0, 0, canvas.width, 48);
+  if (state.light > 0) {
+    const barColors = ["", "#fef08a", "#fb923c", "#38bdf8"];
+    const glowColors = ["", "rgba(254,240,138,0.55)", "rgba(251,146,60,0.50)", "rgba(56,189,248,0.55)"];
+    const ledGrad = ctx.createLinearGradient(0, 0, 0, 220);
+    ledGrad.addColorStop(0, glowColors[state.light]);
+    ledGrad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = ledGrad;
+    ctx.fillRect(0, 0, canvas.width, 220);
+    ctx.fillStyle = barColors[state.light];
+    ctx.fillRect(24, 0, canvas.width - 48, 8);
   }
-  if (decor.plant > 0) {
-    const colors = ["", "#2d6a4f", "#40916c", "#e11d48"];
-    ctx.fillStyle = colors[decor.plant];
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.ellipse(85 + i * 26, 355, 10, 75, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  if (decor.castle > 0) {
-    const colors = ["", "#78716c", "#6b4f3a", "#8b5e3c"];
-    ctx.fillStyle = colors[decor.castle];
-    ctx.fillRect(420, 310, 120, 118);
-    ctx.fillRect(405, 285, 35, 143);
-    ctx.fillRect(520, 285, 35, 143);
-  }
-  if (decor.chest > 0) {
-    const colors = ["", "#92400e", "#cbd5e1", "#b45309"];
-    ctx.fillStyle = colors[decor.chest];
-    ctx.fillRect(720, 375, 76, 52);
-    ctx.fillStyle = "#f59e0b";
-    ctx.fillRect(720, 392, 76, 8);
-  }
-  const groundColors = ["#c2a887", "#e6ccb2", "#9ca3af", "#4b5563"];
-  ctx.fillStyle = groundColors[decor.ground];
+  ctx.fillStyle = "#c2a887";
   ctx.fillRect(0, canvas.height - 32, canvas.width, 32);
+
+  if (state.decor && decorCache[state.decor] && decorCache[state.decor].complete) {
+    ctx.drawImage(decorCache[state.decor], 0, canvas.height - 280, canvas.width, 280);
+  }
 }
 
 function draw() {
@@ -236,6 +274,7 @@ function draw() {
   }
 
   for (const fish of fishes) {
+    fish.frame = (fish.frame || 0) + 1;
     if (foods.length > 0) {
       let nearestIdx = 0;
       let minDist = Infinity;
@@ -251,8 +290,9 @@ function draw() {
       const target = foods[nearestIdx];
       const dx = target.x - fish.x;
       const dy = target.y - fish.y;
-      if (Math.hypot(dx, dy) < 26) {
+      if (Math.hypot(dx, dy) < 28) {
         foods.splice(nearestIdx, 1);
+        fish.targetY = 75 + Math.random() * (canvas.height - 150);
       } else {
         fish.vx = dx >= 0 ? Math.abs(fish.vx) : -Math.abs(fish.vx);
         fish.x += Math.sign(dx) * 1.4;
@@ -260,26 +300,31 @@ function draw() {
       }
     } else {
       fish.x += fish.vx;
-      if (fish.x < 40 || fish.x > canvas.width - 40) fish.vx *= -1;
+      if (fish.x < 55) { fish.x = 55; fish.vx = Math.abs(fish.vx); }
+      if (fish.x > canvas.width - 55) { fish.x = canvas.width - 55; fish.vx = -Math.abs(fish.vx); }
+      if (Math.abs(fish.y - fish.targetY) > 1.5) {
+        fish.y += Math.sign(fish.targetY - fish.y) * 0.6;
+      }
     }
-    ctx.save();
-    ctx.translate(fish.x, fish.y);
-    if (fish.vx < 0) ctx.scale(-1, 1);
-    ctx.fillStyle = fish.color;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 22, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-20, 0);
-    ctx.lineTo(-32, -10);
-    ctx.lineTo(-32, 10);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(11, -3, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+
+    const bob = Math.sin(fish.frame * 0.08) * 3;
+    const step = Math.floor(fish.frame / 14) % 2;
+    const nearFood = foods.length > 0 && foods.some(f => Math.hypot(f.x - fish.x, f.y - fish.y) < 90);
+    if (nearFood) {
+      const sprite = fish.frame % 30 < 15 ? fishSprites.front : fishSprites.back;
+      if (sprite && sprite.complete) {
+        ctx.drawImage(sprite, fish.x - 32, fish.y - 32 + bob, 64, 64);
+      }
+    } else {
+      const sprite = fishSprites.right[step];
+      if (sprite && sprite.complete) {
+        ctx.save();
+        ctx.translate(fish.x, fish.y + bob);
+        if (fish.vx < 0) ctx.scale(-1, 1);
+        ctx.drawImage(sprite, -32, -32, 64, 64);
+        ctx.restore();
+      }
+    }
   }
 
   requestAnimationFrame(draw);
