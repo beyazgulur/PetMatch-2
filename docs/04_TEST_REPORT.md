@@ -1,18 +1,23 @@
-# Test ve Kalite Güvencesi Raporu
+# Test ve Kalite Güvencesi
 
 ## Test Stratejisi
-- `pytest` ve `FastAPI TestClient` kullanılarak tüm temel HTTP rotaları, filtreleme/arama, CRUD işlemleri, kimlik doğrulama akışı ve hata durumları (`404`) test edildi.
-- `ruff` ile kod kalitesi ve stil kontrolleri otomatikleştirildi.
+
+Pytest ve FastAPI TestClient ile sayfa yanıtları, filtreleme, oturum, CSRF, başvuru sahipliği, sohbet, durum geçişi, yükleme, rapor erişimi ve puan işlemleri kontrol edilir. Her test ayrı SQLite dosyası kullanır.
 
 ## Çalıştırma Komutları
+
 ```bash
 ruff check src tests
 python -m pytest -v
+docker compose up --build
 ```
 
 ## Test Sonuçları
-- **Toplam Test:** 11 test (`test_health`, `test_filter_and_search`, `test_create_match_and_delete`, `test_not_found`, `test_index`, `test_animals_page`, `test_applications_page`, `test_about_page`, `test_donate_page`, `test_auth_flow`, `test_animal_detail`)
-- **Durum:** 11/11 PASSED, `ruff` hatasız.
+
+Yerel Windows ve Python 3.14.7 ortamında 10 test geçti. Ruff başarılı. TestClient bağımlılığı bir kullanımdan kaldırma uyarısı verdi. Ayrı Uvicorn sürecinde /health, ana sayfa, ilanlar, ilan detayı, akvaryum ve kayıt sayfaları HTTP 200 döndürdü. Ayrı süreçte başvuru kalıcılığı test edildi. CI Python 3.12 üzerinde yeniden çalıştırılmak üzere yapılandırıldı.
+
+Yeni sürümde 15 test, Ruff, ilan sahipliği, görsel yükleme, mağaza ekipmanı, Türkçe arama, sağlık kontrolü, hesap doğrulama ve yedekleme testleri yerel olarak başarılıdır. SMTP testte taklit edilmiştir.
 
 ## Bilinen Kısıtlar
-- Veriler şu an bellek içi (`in-memory`) tutulmaktadır; canlıya alma öncesi kalıcı veritabanı (SQLite/PostgreSQL) eklenebilir.
+
+Docker daemon yerel inceleme sırasında erişilebilir değildi. Docker build ve canlı dağıtım doğrulanamadı. Tarayıcıdaki tüm animasyonlar elle doğrulanmadı. Gerçek ödeme yapılmaz. SQLite tek sunuculu kullanım için tasarlandı.

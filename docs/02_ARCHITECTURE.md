@@ -1,32 +1,68 @@
-# Sistem Mimarisi ve Tasarım
+# Sistem Mimarisi
 
 ## Sistem Mimarisi
+
 ```mermaid
 graph LR
-    Client[Tarayıcı] --> FastAPI[FastAPI Backend + Jinja2]
-    FastAPI --> Static[Statik Görseller & CSS/JS]
-    FastAPI --> Store[Uygulama Veri Katmanı]
+    Browser[Tarayıcı] --> App[FastAPI ve Jinja2]
+    App --> Session[Oturum ve yetki kontrolü]
+    Session --> DB[(SQLite)]
+    App --> Media[Özel medya dizini]
+    App --> Static[Statik dosyalar]
+```
+
+## Veritabanı Şeması (ERD)
+
+```mermaid
+erDiagram
+    USERS ||--o{ SESSIONS : opens
+    USERS ||--o{ PETS : owns
+    USERS ||--o{ PETS : adopts
+    USERS ||--o{ APPLICATIONS : submits
+    PETS ||--o{ APPLICATIONS : receives
+    APPLICATIONS ||--o{ MESSAGES : contains
+    USERS ||--o{ MESSAGES : sends
+    USERS ||--o{ REPORTS : files
+    USERS ||--o{ REPORTS : receives
+    USERS ||--o{ PURCHASES : buys
+    USERS {
+        string email PK
+        string password_hash
+        string full_name
+    }
+    PETS {
+        int id PK
+        string owner_email FK
+        string adopter_email FK
+    }
+    APPLICATIONS {
+        int id PK
+        int pet_id FK
+        string applicant_email FK
+        string status
+    }
 ```
 
 ## API Özeti
-- `GET /health` - Sistem durumu kontrolü (`{"status": "ok"}`)
-- `GET /` - Ana sayfa
-- `GET /animals` - Tür, 81 il, cinsiyet ve arama filtreli ilan listesi
-- `GET /animals/{pet_id}` - İlan detayı ve galeri
-- `POST /animals/{pet_id}/apply` - Sahiplenme başvurusu
-- `GET /applications` - Başvurularım
-- `POST /login`, `POST /register`, `GET /logout` - Kimlik doğrulama
-- `GET /profile`, `POST /profile/avatar`, `POST /profile/preset` - Profil yönetimi
-- `GET /donate` - İnteraktif akvaryum
-- `GET /api/pets`, `POST /api/pets`, `DELETE /api/pets/{pet_id}` - JSON API
+
+- GET /health veri tabanı erişimini denetler.
+- GET /animals ve GET /api/pets ilanları listeler.
+- POST /api/pets, DELETE /api/pets/{id} ilan sahibinin yetkisini gerektirir.
+- POST /animals/{id}/apply başvuru oluşturur.
+- POST /applications/{id}/approve, /reject ve /adopt ilan sahibine açıktır.
+- POST /applications/{id}/cancel başvuru sahibine açıktır.
+- GET ve POST /applications/{id}/chat yalnızca ilgili taraflara açıktır.
+- POST /login, /register ve /logout oturumu yönetir.
+- POST /profile/avatar görseli doğrular ve yeniden kodlar.
+- GET /aquarium ve /donate aynı akvaryum ekranını açar.
 
 ## Mimari Kararlar (ADR)
-### ADR-01: FastAPI + Jinja2 Şablonları
-- **Bağlam:** Hızlı geliştirme, tek sunucudan hem API hem HTML sunumu.
-- **Karar:** FastAPI ile Jinja2 şablonları ve statik dosyalar birlikte sunuldu.
-- **Gerekçe:** Docker ve CI/CD kurulumu sadeleşir, harici build adımı gerekmez.
 
-### ADR-02: Çerez (Cookie) Tabanlı Oturum
-- **Bağlam:** Sayfalar arası giriş durumunun korunması.
-- **Karar:** `httponly` `petmatch_user` çerezi kullanıldı.
-- **Gerekçe:** Tüm sayfalarda tutarlı oturum kontrolü sağlar.
+### ADR-01 FastAPI ve Jinja2
+Tek sunucudan HTML ve JSON sunmak için kullanılır. Ayrı frontend derleme adımı gerekmez.
+
+### ADR-02 SQLite ve sunucu oturumları
+Başvuru ve ilanları kalıcı tutmak için SQLite seçildi. Rastgele oturum belirteçlerinin yalnızca özeti saklanır. Çok sunuculu dağıtımda paylaşılan bir veritabanına geçiş gerekir.
+
+### ADR-03 Dosya yükleme
+Görseller boyut ve biçim kontrolünden sonra JPEG olarak yeniden kodlanır. Şikâyet ekleri yalnızca yönetici uç noktasından sunulur.

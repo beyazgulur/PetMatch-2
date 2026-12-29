@@ -3,8 +3,8 @@
 <div class="container page" style="max-width: 900px; margin: 0 auto;">
     <div class="section-head" style="margin-bottom: 20px;">
         <div>
-            <h1 class="page-title" style="margin-bottom: 6px;">Barınaklara Destek Ol</h1>
-            <p style="color: #5c4f42; margin: 0;">Yaptığın her bağış barınaklardaki dostlarımıza mama, su kabı ve yuva olarak ulaşır.</p>
+            <h1 class="page-title" style="margin-bottom: 6px;">Puan Simülasyonu</h1>
+            <p style="color: #5c4f42; margin: 0;">Bu eğitim sürümünde gerçek ödeme veya bağış yapılmaz.</p>
         </div>
         <a class="btn btn-ghost btn-sm" href="/donate">&larr; Akvaryuma Dön</a>
     </div>
@@ -38,8 +38,9 @@
                     <p style="color: #5c4f42; font-size: 0.9rem; margin-bottom: 1rem;">{{ pkg.desc }}</p>
                 </div>
                 <form method="post" action="/donate/pay" style="margin: 0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                     <button class="btn btn-sm" type="submit" name="amount" value="{{ pkg.amount }}" style="width: 100%;">
-                        {{ pkg.amount }} ₺ Bağış Yap
+                        {{ pkg.amount }} ₺ Simülasyonu
                     </button>
                 </form>
             </div>

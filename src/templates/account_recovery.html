@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width:460px;margin:2rem auto">
+  <div class="card" style="padding:2rem">
+    <h1 class="page-title">{{ title }}</h1>
+    {% if mode in ['forgot','resend'] %}
+      <p>Hesabınızın e-posta adresini girin. E-posta hizmeti etkinse bağlantı gönderilir.</p>
+      <form method="post" action="{{ '/forgot-password' if mode == 'forgot' else '/verify-email/request' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>E-posta <input type="email" name="email" required maxlength="254" autocomplete="email"></label>
+        <button class="btn" type="submit">Bağlantı gönder</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ '/verify-email' if mode == 'verify' else '/reset-password' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" id="accountToken" name="token" required>
+        {% if mode == 'reset' %}
+        <label>Yeni şifre <input type="password" name="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+        {% endif %}
+        <button class="btn" type="submit">{{ 'E-postayı doğrula' if mode == 'verify' else 'Şifreyi güncelle' }}</button>
+      </form>
+      <script>
+        const token = new URLSearchParams(location.hash.slice(1)).get("token");
+        document.getElementById("accountToken").value = token || "";
+        if (token) history.replaceState(null, "", location.pathname);
+      </script>
+      <noscript>Bu bağlantıyı tamamlamak için JavaScript etkin olmalıdır.</noscript>
+    {% endif %}
+    <p><a href="/login">Girişe dön</a></p>
+  </div>
+</div>
+{% endblock %}
