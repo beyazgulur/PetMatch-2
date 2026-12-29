@@ -632,15 +632,41 @@ users: dict[str, dict[str, object]] = {
 }
 
 
+DEFAULT_TANK_DECORS = [
+    "gemi-1.png",
+    "kulube-1.png",
+    "gemi-2.png",
+    "sato-3.png",
+    "mercan-3.png",
+    "kulube-2.png",
+    "sato-1.png",
+    "mercan-1.png",
+    "gemi-3.png",
+    "kulube-3.png",
+    "sato-2.png",
+    "mercan-2.png",
+]
+
+
 def seed_users() -> None:
     with get_conn() as conn:
-        for email, u in users.items():
+        for idx, (email, u) in enumerate(users.items()):
+            decor = DEFAULT_TANK_DECORS[idx % len(DEFAULT_TANK_DECORS)]
+            light = 1 if idx % 2 == 0 else 0
             conn.execute(
                 """
-                INSERT OR IGNORE INTO users (email, full_name, password, days, city, avatar)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT OR IGNORE INTO users (email, full_name, password, days, city, avatar, tank_light, tank_decor)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (email, u["full_name"], u["password"], u["days"], u["city"], u["avatar"]),
+                (email, u["full_name"], u["password"], u["days"], u["city"], u["avatar"], light, decor),
+            )
+            conn.execute(
+                """
+                UPDATE users
+                SET tank_light = ?, tank_decor = ?
+                WHERE email = ? AND (tank_decor IS NULL OR tank_decor = '')
+                """,
+                (light, decor, email),
             )
         conn.commit()
 
