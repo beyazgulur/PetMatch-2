@@ -25,9 +25,9 @@
             <div>
                 <label style="display: block; margin-bottom: 0.3rem; font-weight: 600; color: #231f1a;">Şehir (Konum)</label>
                 <select name="city" required style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;">
-                    <option value="">Şehir seçin...</option>
+                    <option value="" style="background: #faf7f2; color: #231f1a;">Şehir seçin...</option>
                     {% for c in cities %}
-                        <option value="{{ c }}">{{ c }}</option>
+                        <option value="{{ c }}" style="background: #faf7f2; color: #231f1a;">{{ c }}</option>
                     {% endfor %}
                 </select>
             </div>

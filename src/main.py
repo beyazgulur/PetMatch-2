@@ -947,11 +947,22 @@ SHOP_ITEMS = [
 @app.get("/aquarium", response_class=HTMLResponse)
 def aquarium_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
+    email = request.cookies.get("petmatch_user")
     fish_count = (
         sum(1 for p in pets if p.matched and (p.owner == user or p.adopter == user))
         if user
         else 0
     )
+    tank_light = 0
+    tank_decor = ""
+    if email:
+        with get_conn() as conn:
+            row = conn.execute(
+                "SELECT tank_light, tank_decor FROM users WHERE email = ?", (email,)
+            ).fetchone()
+            if row:
+                tank_light = int(row["tank_light"])
+                tank_decor = str(row["tank_decor"])
     return templates.TemplateResponse(
         request,
         "donate.html",
@@ -962,8 +973,25 @@ def aquarium_page(request: Request) -> HTMLResponse:
             "avatar": avatar,
             "fish_count": fish_count,
             "balance": balance,
+            "tank_light": tank_light,
+            "tank_decor": tank_decor,
         },
     )
+
+
+@app.post("/aquarium/save")
+def save_aquarium(
+    request: Request, light: int = Form(0), decor: str = Form("")
+) -> dict[str, str]:
+    email = request.cookies.get("petmatch_user")
+    if email:
+        with get_conn() as conn:
+            conn.execute(
+                "UPDATE users SET tank_light = ?, tank_decor = ? WHERE email = ?",
+                (light, decor, email),
+            )
+            conn.commit()
+    return {"status": "ok"}
 
 
 # Bağış Ödeme
@@ -997,8 +1025,10 @@ def login_page(request: Request) -> HTMLResponse:
 def login_submit(
     request: Request, email: str = Form(...), password: str = Form(...)
 ) -> HTMLResponse:
-    u = users.get(email.strip().lower())
-    if not u or u["password"] != password:
+    key = email.strip().lower()
+    with get_conn() as conn:
+        row = conn.execute("SELECT password FROM users WHERE email = ?", (key,)).fetchone()
+    if not row or str(row["password"]) != password:
         return templates.TemplateResponse(
             request,
             "login.html",
@@ -1006,7 +1036,7 @@ def login_submit(
             status_code=400,
         )
     resp = RedirectResponse(url="/", status_code=303)
-    resp.set_cookie("petmatch_user", email.strip().lower(), httponly=True)
+    resp.set_cookie("petmatch_user", key, httponly=True)
     return resp
 
 
@@ -1038,7 +1068,9 @@ def register_submit(
     avatar_choice: str = Form(""),
 ) -> HTMLResponse:
     key = email.strip().lower()
-    if key in users:
+    with get_conn() as conn:
+        exists = conn.execute("SELECT 1 FROM users WHERE email = ?", (key,)).fetchone()
+    if exists:
         return templates.TemplateResponse(
             request,
             "register.html",
@@ -1053,13 +1085,15 @@ def register_submit(
             status_code=400,
         )
     chosen = avatar_choice if avatar_choice in PRESET_AVATARS else random.choice(PRESET_AVATARS)
-    users[key] = {
-        "full_name": full_name.strip(),
-        "password": password,
-        "days": 1,
-        "city": city,
-        "avatar": chosen,
-    }
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO users (email, full_name, password, days, city, avatar)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (key, full_name.strip(), password, 1, city, chosen),
+        )
+        conn.commit()
     resp = RedirectResponse(url="/", status_code=303)
     resp.set_cookie("petmatch_user", key, httponly=True)
     return resp
@@ -1088,17 +1122,19 @@ def profile_page(request: Request) -> HTMLResponse:
 @app.post("/profile/preset")
 def select_preset_avatar(request: Request, avatar_choice: str = Form(...)) -> RedirectResponse:
     email = request.cookies.get("petmatch_user")
-    if not email or email not in users:
+    if not email:
         return RedirectResponse(url="/login", status_code=303)
     if avatar_choice in PRESET_AVATARS:
-        users[email]["avatar"] = avatar_choice
+        with get_conn() as conn:
+            conn.execute("UPDATE users SET avatar = ? WHERE email = ?", (avatar_choice, email))
+            conn.commit()
     return RedirectResponse(url="/profile", status_code=303)
 
 
 @app.post("/profile/avatar")
 async def upload_avatar(request: Request, file: UploadFile) -> RedirectResponse:
     email = request.cookies.get("petmatch_user")
-    if not email or email not in users:
+    if not email:
         return RedirectResponse(url="/login", status_code=303)
     uploads_dir = BASE_DIR / "static" / "uploads"
     uploads_dir.mkdir(parents=True, exist_ok=True)
@@ -1106,7 +1142,10 @@ async def upload_avatar(request: Request, file: UploadFile) -> RedirectResponse:
     safe_name = f"{email.replace('@', '_').replace('.', '_')}{ext}"
     dest = uploads_dir / safe_name
     dest.write_bytes(await file.read())
-    users[email]["avatar"] = f"/static/uploads/{safe_name}"
+    avatar_url = f"/static/uploads/{safe_name}"
+    with get_conn() as conn:
+        conn.execute("UPDATE users SET avatar = ? WHERE email = ?", (avatar_url, email))
+        conn.commit()
     return RedirectResponse(url="/profile", status_code=303)
 
 

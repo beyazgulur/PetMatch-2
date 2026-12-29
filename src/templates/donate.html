@@ -58,7 +58,18 @@ const DECOR_TYPES = {
   sato: { label: "Şato", files: ["sato-1.png", "sato-2.png", "sato-3.png"] }
 };
 
-const state = { light: 0, decor: "", activeType: "gemi" };
+const state = {
+  light: Number("{{ tank_light|default(0) }}"),
+  decor: "{{ tank_decor|default('') }}",
+  activeType: "gemi"
+};
+function saveTank() {
+  if (!isLoggedIn) return;
+  const fd = new FormData();
+  fd.append("light", String(state.light));
+  fd.append("decor", state.decor);
+  fetch("/aquarium/save", { method: "POST", body: fd });
+}
 const decorCache = {};
 Object.values(DECOR_TYPES).forEach(t => {
   t.files.forEach(f => {
@@ -93,6 +104,7 @@ document.querySelectorAll(".zone-box").forEach(btn => {
       zoneOptions.querySelectorAll("button").forEach(optBtn => {
         optBtn.addEventListener("click", () => {
           state.light = Number(optBtn.dataset.idx);
+          saveTank();
           btn.click();
         });
       });
@@ -126,6 +138,7 @@ document.querySelectorAll(".zone-box").forEach(btn => {
       zoneOptions.querySelectorAll(".color-btn").forEach(optBtn => {
         optBtn.addEventListener("click", () => {
           state.decor = optBtn.dataset.file;
+          saveTank();
           btn.click();
         });
       });

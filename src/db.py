@@ -23,7 +23,9 @@ def init_db() -> None:
                 password TEXT NOT NULL,
                 days INTEGER NOT NULL DEFAULT 1,
                 city TEXT NOT NULL DEFAULT 'İstanbul',
-                avatar TEXT NOT NULL
+                avatar TEXT NOT NULL,
+                tank_light INTEGER NOT NULL DEFAULT 0,
+                tank_decor TEXT NOT NULL DEFAULT ''
             )
             """
         )
@@ -56,4 +58,12 @@ def init_db() -> None:
             )
             """
         )
+        for col, ddl in [
+            ("tank_light", "INTEGER NOT NULL DEFAULT 0"),
+            ("tank_decor", "TEXT NOT NULL DEFAULT ''"),
+        ]:
+            try:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
+            except sqlite3.OperationalError:
+                pass
         conn.commit()

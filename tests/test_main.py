@@ -80,16 +80,19 @@ def test_aquarium_page() -> None:
 
 
 def test_auth_flow() -> None:
+    import uuid
+
+    test_email = f"test_{uuid.uuid4().hex[:6]}@petmatch.com"
     reg = client.post(
         "/register",
-        data={"full_name": "Ali", "email": "ali@petmatch.com", "city": "İstanbul", "password": "123"},
+        data={"full_name": "Ali", "email": test_email, "city": "İstanbul", "password": "123"},
         follow_redirects=False,
     )
     assert reg.status_code == 303
 
     login = client.post(
         "/login",
-        data={"email": "ali@petmatch.com", "password": "123"},
+        data={"email": test_email, "password": "123"},
         follow_redirects=False,
     )
     assert login.status_code == 303
