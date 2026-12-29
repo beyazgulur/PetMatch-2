@@ -2,8 +2,15 @@
 {% block content %}
 <div class="container page" style="margin-top: 2.5rem; padding-bottom: 1rem;">
     <div style="display: grid; grid-template-columns: 100px 1fr 54px; gap: 0.9rem; align-items: end;">
-        <div id="foodBox" title="Akvaryumun üstüne sürükle" style="text-align: center; cursor: grab; user-select: none; transition: transform 0.2s ease; align-self: center; position: relative; z-index: 50; touch-action: none;">
-            <div style="font-size: 4.2rem; line-height: 1;">🥫</div>
+        <div style="display: flex; flex-direction: column; gap: 1rem; align-items: center; align-self: center; position: relative; z-index: 50;">
+            <div id="foodBox" title="Balık Yemi (Akvaryumun üstüne sürükle)" style="text-align: center; cursor: grab; user-select: none; transition: transform 0.2s ease; touch-action: none;">
+                <div style="font-size: 3.6rem; line-height: 1;">🥫</div>
+                <div style="font-size: 0.72rem; font-weight: 600; color: #4a3f35; margin-top: 2px;">Balık Yemi</div>
+            </div>
+            <div id="crabFoodBox" title="Yengeç Yemi (Akvaryumun üstüne sürükle)" style="text-align: center; cursor: grab; user-select: none; transition: transform 0.2s ease; touch-action: none;">
+                <div style="font-size: 3.2rem; line-height: 1;">🦐</div>
+                <div style="font-size: 0.72rem; font-weight: 600; color: #9b2226; margin-top: 2px;">Yengeç Yemi</div>
+            </div>
         </div>
 
         <div class="card" style="padding: 0.65rem; position: relative; overflow: hidden;">
@@ -167,6 +174,84 @@ const fishes = Array.from({ length: fishCount }, (_, i) => ({
   vx: (i % 2 === 0 ? 1 : -1) * (1.2 + Math.random() * 0.6),
   frame: i * 15
 }));
+
+const crabWalkFrames = [new Image(), new Image(), new Image()];
+crabWalkFrames[0].src = "/static/images/crab/walk-1.png";
+crabWalkFrames[1].src = "/static/images/crab/walk-2.png";
+crabWalkFrames[2].src = "/static/images/crab/walk-3.png";
+
+const crabClawFrames = [new Image(), new Image()];
+crabClawFrames[0].src = "/static/images/crab/claws-1.png";
+crabClawFrames[1].src = "/static/images/crab/claws-2.png";
+
+const crab = {
+  x: 180 + Math.random() * (canvas.width - 360),
+  vx: 0.45,
+  frame: 0
+};
+
+const crabFoods = [];
+const crabFoodBox = document.getElementById("crabFoodBox");
+let draggingCrabFood = false;
+let crabStartX = 0;
+let crabStartY = 0;
+let crabPourTimer = null;
+let crabLastClientX = 0;
+
+function pourCrabAt(clientX) {
+  if (!isLoggedIn) return;
+  const rect = canvas.getBoundingClientRect();
+  if (clientX < rect.left || clientX > rect.right) return;
+  const dropX = ((clientX - rect.left) / rect.width) * canvas.width;
+  crabFoods.push({
+    x: dropX + (Math.random() * 16 - 8),
+    y: 8 + Math.random() * 8,
+    vy: 1.4 + Math.random() * 0.4
+  });
+}
+
+crabFoodBox.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  draggingCrabFood = true;
+  crabStartX = e.clientX;
+  crabStartY = e.clientY;
+  crabLastClientX = e.clientX;
+  crabFoodBox.style.cursor = "grabbing";
+  crabFoodBox.style.transition = "none";
+  crabFoodBox.setPointerCapture(e.pointerId);
+});
+
+crabFoodBox.addEventListener("pointermove", (e) => {
+  if (!draggingCrabFood) return;
+  crabLastClientX = e.clientX;
+  const dx = e.clientX - crabStartX;
+  const dy = e.clientY - crabStartY;
+  const rect = canvas.getBoundingClientRect();
+  const overTop = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY <= rect.top + 80;
+  crabFoodBox.style.transform = `translate(${dx}px, ${dy}px) rotate(${overTop ? -45 : -15}deg)`;
+  if (overTop && !crabPourTimer) {
+    pourCrabAt(crabLastClientX);
+    crabPourTimer = setInterval(() => pourCrabAt(crabLastClientX), 260);
+  } else if (!overTop && crabPourTimer) {
+    clearInterval(crabPourTimer);
+    crabPourTimer = null;
+  }
+});
+
+function stopCrabFoodDrag() {
+  if (!draggingCrabFood) return;
+  draggingCrabFood = false;
+  if (crabPourTimer) {
+    clearInterval(crabPourTimer);
+    crabPourTimer = null;
+  }
+  crabFoodBox.style.cursor = "grab";
+  crabFoodBox.style.transition = "transform 0.25s ease";
+  crabFoodBox.style.transform = "translate(0, 0) rotate(0deg)";
+}
+
+crabFoodBox.addEventListener("pointerup", stopCrabFoodDrag);
+crabFoodBox.addEventListener("pointercancel", stopCrabFoodDrag);
 
 const foods = [];
 const foodBox = document.getElementById("foodBox");
@@ -338,6 +423,55 @@ function draw() {
         ctx.restore();
       }
     }
+  }
+
+  for (let i = crabFoods.length - 1; i >= 0; i--) {
+    const cf = crabFoods[i];
+    if (cf.y < canvas.height - 22) {
+      cf.y += cf.vy;
+    }
+    ctx.fillStyle = "#b91c1c";
+    ctx.beginPath();
+    ctx.arc(cf.x, cf.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  crab.frame += 1;
+  let crabGoingForFood = false;
+  if (crabFoods.length > 0) {
+    crabGoingForFood = true;
+    let nearestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < crabFoods.length; i++) {
+      const d = Math.abs(crabFoods[i].x - crab.x);
+      if (d < bestDist) {
+        bestDist = d;
+        nearestIdx = i;
+      }
+    }
+    const target = crabFoods[nearestIdx];
+    const dx = target.x - crab.x;
+    if (Math.abs(dx) > 4) {
+      crab.vx = Math.sign(dx) * 1.1;
+      crab.x += crab.vx;
+    }
+    if (Math.abs(target.x - crab.x) < 28 && target.y >= canvas.height - 55) {
+      crabFoods.splice(nearestIdx, 1);
+    }
+  } else {
+    crab.x += crab.vx;
+    if (crab.x < 45) { crab.x = 45; crab.vx = Math.abs(crab.vx); }
+    if (crab.x > canvas.width - 45) { crab.x = canvas.width - 45; crab.vx = -Math.abs(crab.vx); }
+  }
+
+  const cFrames = crabGoingForFood ? crabClawFrames : crabWalkFrames;
+  const cSprite = cFrames[Math.floor(crab.frame / 14) % cFrames.length];
+  if (cSprite && cSprite.complete) {
+    ctx.save();
+    ctx.translate(crab.x, canvas.height - 44);
+    if (crab.vx < 0) ctx.scale(-1, 1);
+    ctx.drawImage(cSprite, -30, -24, 60, 48);
+    ctx.restore();
   }
 
   requestAnimationFrame(draw);

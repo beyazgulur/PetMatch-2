@@ -42,6 +42,12 @@ const fishes = Array.from({ length: fishCount }, (_, i) => ({
   frame: i * 15
 }));
 
+const crabWalkFrames = [new Image(), new Image(), new Image()];
+crabWalkFrames[0].src = "/static/images/crab/walk-1.png";
+crabWalkFrames[1].src = "/static/images/crab/walk-2.png";
+crabWalkFrames[2].src = "/static/images/crab/walk-3.png";
+const crab = { x: 180 + Math.random() * (canvas.width - 360), vx: 0.45, frame: 0 };
+
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -84,6 +90,19 @@ function draw() {
       ctx.drawImage(sprite, -28, -28, 56, 56);
       ctx.restore();
     }
+  }
+
+  crab.frame += 1;
+  crab.x += crab.vx;
+  if (crab.x < 45) { crab.x = 45; crab.vx = Math.abs(crab.vx); }
+  if (crab.x > canvas.width - 45) { crab.x = canvas.width - 45; crab.vx = -Math.abs(crab.vx); }
+  const cSprite = crabWalkFrames[Math.floor(crab.frame / 14) % crabWalkFrames.length];
+  if (cSprite && cSprite.complete) {
+    ctx.save();
+    ctx.translate(crab.x, canvas.height - 44);
+    if (crab.vx < 0) ctx.scale(-1, 1);
+    ctx.drawImage(cSprite, -30, -24, 60, 48);
+    ctx.restore();
   }
   requestAnimationFrame(draw);
 }
