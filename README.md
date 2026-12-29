@@ -1,5 +1,8 @@
 # PetMatch
 
+- Mevcut Render hizmeti [PetMatch](https://petmatch-2.onrender.com) ve [sağlık adresi](https://petmatch-2.onrender.com/health). Yeni sürümün dağıtımı ayrıca doğrulanmalıdır.
+- Başarılı [main CI koşusu](https://github.com/beyazgulur/PetMatch-2/actions/runs/52626024857).
+
 Hayvan ilanlarını filtreleme, sahiplendirme başvurusu, profil, sohbet ve akvaryum özellikleri sunan FastAPI uygulaması. Bu arşiv yerel düzeltme sürümüdür.
 
 ## Yerelde çalıştırma
