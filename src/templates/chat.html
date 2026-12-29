@@ -20,6 +20,7 @@
         <div class="card" style="width: 100%; max-width: 440px; padding: 1.5rem;">
             <h3 style="margin-bottom: 0.8rem; color: #991b1b;">Kullanıcıyı Şikayet Et</h3>
             <form method="post" action="/reports" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 0.8rem;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                 <input type="hidden" name="reported" value="{{ app.owner if app.applicant == user else app.applicant }}" />
                 <textarea name="reason" rows="3" required placeholder="Şikayet nedeninizi yazın (zorunlu)..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;"></textarea>
                 <div>
@@ -51,13 +52,14 @@
     </div>
 
     <form method="post" action="/applications/{{ app.id }}/chat" style="display: flex; gap: 0.6rem;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
         <input id="msgInput" type="text" name="text" required placeholder="Mesajınızı yazın..." style="flex: 1; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
         <button id="sendBtn" class="btn" type="submit">Gönder</button>
     </form>
 </div>
 
 <script>
-const THEME_KEY = "petmatch_chat_theme_{{ user }}";
+const THEME_KEY = ("petmatch_chat_theme_" + {{ user|tojson }});
 function setChatTheme(bg, fg, inputBg, btnBg, btnFg) {
   const box = document.getElementById("chatBox");
   const inp = document.getElementById("msgInput");

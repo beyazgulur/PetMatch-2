@@ -24,11 +24,18 @@
                 <div class="meta" style="margin-bottom: 1rem;">{{ item.desc }}</div>
                 <div class="card-foot">
                     <strong style="color: #1b4332;">🐾 {{ item.price }}</strong>
-                    <button class="btn btn-sm" type="button">Satın Al</button>
+                    <form method="post" action="/shop/{{ item.id }}/{{ 'equip' if item.id in purchases else 'buy' }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                        <button class="btn btn-sm" type="submit">{{ 'Kaldır' if item.id in equipped else 'Akvaryumda Kullan' if item.id in purchases else 'Puanla Al' }}</button>
+                    </form>
                 </div>
             </div>
         </article>
         {% endfor %}
     </div>
+    {% if purchases %}
+    <h2>Koleksiyonum</h2>
+    <p>{% for id in purchases %}{% for item in shop_items %}{% if item.id == id %}{{ item.icon }} {{ item.name }} · {% endif %}{% endfor %}{% endfor %}</p>
+    {% endif %}
 </div>
 {% endblock %}

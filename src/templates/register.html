@@ -14,6 +14,7 @@
         {% endif %}
 
         <form method="post" action="/register" style="display: flex; flex-direction: column; gap: 0.9rem;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <div>
                 <label style="display: block; margin-bottom: 0.3rem; font-weight: 600; color: #231f1a;">Ad Soyad</label>
                 <input type="text" name="full_name" required placeholder="Adınız Soyadınız" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
@@ -33,7 +34,8 @@
             </div>
             <div>
                 <label style="display: block; margin-bottom: 0.3rem; font-weight: 600; color: #231f1a;">Şifre</label>
-                <input type="password" name="password" required placeholder="••••••" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
+                <input type="password" name="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="En az 12 karakter" style="width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
+                <small>Şifreniz en az 12 karakter olmalıdır.</small>
             </div>
             <div>
                 <label style="display: block; margin-bottom: 0.4rem; font-weight: 600; color: #231f1a;">Hazır Profil Fotoğrafı (İsteğe Bağlı)</label>

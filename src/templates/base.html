@@ -32,10 +32,11 @@
                 <a href="/chat" class="{% if active == 'chat' %}active{% endif %}">Sohbet</a>
                 <a href="/about" class="{% if active == 'about' %}active{% endif %}">Hakkımızda</a>
                 <a href="/aquarium" class="{% if active == 'aquarium' %}active{% endif %}">Akvaryum</a>
-                {% if user == 'Lupi' %}
+                {% if is_admin %}
                     <a href="/reports" class="{% if active == 'reports' %}active{% endif %}">Raporlar</a>
                 {% endif %}
 
+                {% if user %}<a href="/listings/new">İlan Ver</a>{% endif %}
                 <div class="account">
                     {% if user %}
                         <a href="/profile" class="user-chip" title="Profilim">
@@ -46,7 +47,7 @@
                             {% endif %}
                             <span>{{ user }}</span>
                         </a>
-                        <a class="btn btn-sm btn-logout" href="/logout">Çıkış</a>
+                        <form method="post" action="/logout" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button class="btn btn-sm btn-logout" type="submit">Çıkış</button></form>
                     {% else %}
                         <a href="/login">Giriş Yap</a>
                         <a class="btn btn-sm" href="/register">Kayıt Ol</a>
@@ -57,6 +58,11 @@
     </header>
 
     <main>
+        {% if notice %}
+        <div class="container" role="alert" style="padding:0.8rem;background:#fff3cd;color:#664d03;border-radius:8px;">
+            {{ notice }}
+        </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 

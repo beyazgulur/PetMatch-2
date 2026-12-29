@@ -18,13 +18,22 @@
         <p style="color: #5c4f42; margin-bottom: 1.5rem; font-size: 0.9rem;">Hesap Yaşı: {{ days }} gün</p>
 
         <form method="post" action="/profile/avatar" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 0.8rem; align-items: center; margin-bottom: 1.5rem;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <input type="file" name="file" accept="image/*" required style="max-width: 100%;" />
             <button class="btn btn-sm" type="submit">Bilgisayardan Fotoğraf Yükle</button>
         </form>
 
-        <div style="border-top: 1px solid #d6c8b4; padding-top: 1.2rem;">
+        <details style="margin-bottom:1.5rem"><summary>Şifreyi değiştir</summary>
+            <form method="post" action="/profile/password">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <p><label>Mevcut şifre <input type="password" name="current_password" required autocomplete="current-password"></label></p>
+              <p><label>Yeni şifre <input type="password" name="password" required minlength="12" maxlength="128" autocomplete="new-password"></label></p>
+              <button class="btn btn-sm" type="submit">Güncelle</button>
+            </form></details>
+            <div style="border-top: 1px solid #d6c8b4; padding-top: 1.2rem;">
             <p style="font-weight: 600; color: #231f1a; margin-bottom: 0.75rem; font-size: 0.92rem;">Veya Hazır Fotoğraflardan Seç:</p>
             <form method="post" action="/profile/preset" style="display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                 {% for p in presets %}
                 <button type="submit" name="avatar_choice" value="{{ p }}" style="padding: 0; border: 3px solid {{ '#2d6a4f' if avatar == p else '#d6c8b4' }}; border-radius: 50%; background: none; cursor: pointer;">
                     <img src="{{ p }}" alt="Avatar" style="width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block;" />

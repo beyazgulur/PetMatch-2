@@ -1,20 +1,45 @@
 {
   "project_name": "PetMatch - Evcil Hayvan Sahiplendirme Platformu",
-  "live_url": "https://petmatch-2.onrender.com",
-  "health_endpoint": "https://petmatch-2.onrender.com/health",
+  "live_url": "",
+  "health_endpoint": "",
   "repo_url": "https://github.com/beyazgulur/PetMatch-2",
-  "ci_run_url": "https://github.com/beyazgulur/PetMatch-2/actions",
-  "demo_video_url": "https://youtu.be/ornek-link",
+  "ci_run_url": "",
+  "demo_video_url": "",
   "demo_timestamps": {
-    "live_product_walkthrough": "00:15",
-    "core_logic_and_error_case": "01:40",
-    "ci_cd_and_ai_workflow": "03:10"
+    "live_product_walkthrough": "",
+    "core_logic_and_error_case": "",
+    "ci_cd_and_ai_workflow": ""
   },
-  "tech_stack": ["Python", "FastAPI", "Jinja2", "Docker", "GitHub Actions"],
-  "ai_tools_used": ["Antigravity", "VS Code"],
+  "tech_stack": [
+    "Python",
+    "FastAPI",
+    "Jinja2",
+    "Docker",
+    "GitHub Actions"
+  ],
+  "ai_tools_used": [
+    "Antigravity",
+    "VS Code",
+    "Codex"
+  ],
   "team_members": [
-    {"name": "Beyzagül Urhan", "student_id": "242802065", "github_username": "beyazgulur", "role": "Backend & CI/CD"},
-    {"name": "Medine Gizem Yazıcı", "student_id": "242804010", "github_username": "Nety5", "role": "Frontend & UI/UX"},
-    {"name": "Mürselcan Cengiz", "student_id": "242802050", "github_username": "murselcancengiz", "role": "Database & QA"}
+    {
+      "name": "Beyzagül Urhan",
+      "student_id": "242802065",
+      "github_username": "beyazgulur",
+      "role": "Backend & CI/CD"
+    },
+    {
+      "name": "Medine Gizem Yazıcı",
+      "student_id": "242804010",
+      "github_username": "Nety5",
+      "role": "Frontend & UI/UX"
+    },
+    {
+      "name": "Mürselcan Cengiz",
+      "student_id": "242802050",
+      "github_username": "Mcengiz-67",
+      "role": "Database & QA"
+    }
   ]
 }

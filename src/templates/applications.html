@@ -32,11 +32,14 @@
                     <p style="color: #4a3f35; font-size: 0.9rem; margin-bottom: 1rem;">{{ app.note }}</p>
                     <div class="card-foot" style="gap: 0.4rem; flex-wrap: wrap;">
                         {% if app.status == 'Beklemede' %}
-                            <form method="post" action="/applications/{{ app.id }}/approve" style="margin: 0;"><button class="btn btn-sm" type="submit">Onayla</button></form>
-                            <form method="post" action="/applications/{{ app.id }}/reject" style="margin: 0;"><button class="btn btn-sm btn-ghost" type="submit">Reddet</button></form>
+                            <form method="post" action="/applications/{{ app.id }}/approve" style="margin: 0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button class="btn btn-sm" type="submit">Onayla</button></form>
+                            <form method="post" action="/applications/{{ app.id }}/reject" style="margin: 0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button class="btn btn-sm btn-ghost" type="submit">Reddet</button></form>
                         {% elif app.status == 'Onaylandı' %}
                             <a class="btn btn-sm" href="/applications/{{ app.id }}/chat">Sohbet</a>
-                            <form method="post" action="/applications/{{ app.id }}/adopt" style="margin: 0;"><button class="btn btn-sm" type="submit" style="background: #5c4332; border-color: #5c4332; color: #ffffff;">Sahiplendirildi</button></form>
+                            <form method="post" action="/applications/{{ app.id }}/adopt" style="margin: 0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" /><button class="btn btn-sm" type="submit" style="background: #5c4332; border-color: #5c4332; color: #ffffff;">Sahiplendirildi</button></form>
                         {% endif %}
                     </div>
                 </div>
@@ -49,7 +52,8 @@
             ("Başvurduklarım", pending),
             ("Onaylananlar", approved),
             ("Reddedilenler", rejected),
-            ("Sahiplendiklerim", adopted)
+            ("Sahiplendiklerim", adopted),
+            ("Sahiplendirdiklerim", given)
         ] %}
         {% for title, list_items in sections %}
         <h2 style="color: #1b4332; margin: 1.2rem 0 0.75rem;">{{ title }}</h2>
@@ -84,6 +88,7 @@
                             {% endif %}
                             {% if app.status in ['Beklemede', 'Reddedildi'] %}
                                 <form method="post" action="/applications/{{ app.id }}/cancel" style="margin: 0;">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                                     <button class="btn btn-sm btn-ghost" type="submit">Sil</button>
                                 </form>
                             {% endif %}

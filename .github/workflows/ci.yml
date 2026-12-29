@@ -23,3 +23,17 @@ jobs:
         run: ruff check src tests
       - name: Run tests with pytest
         run: python -m pytest -v
+      - name: Build Docker image
+        run: docker build -t petmatch-ci .
+      - name: Check container health
+        run: |
+          docker run -d --name petmatch-ci -p 127.0.0.1:8000:8000 petmatch-ci
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8000/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs petmatch-ci
+          exit 1
+      - name: Remove test container
+        if: always()
+        run: docker rm -f petmatch-ci || true

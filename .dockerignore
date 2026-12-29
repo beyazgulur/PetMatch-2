@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+data
+*.db
+*.sqlite*
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+.venv
+venv
+tests
+src/static/uploads

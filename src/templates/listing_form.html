@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width:680px;margin:2rem auto">
+  <div class="card" style="padding:2rem">
+    <h1 class="page-title">{{ title }}</h1>
+    <form method="post" enctype="multipart/form-data" action="{{ '/listings/' ~ pet.id ~ '/edit' if pet else '/listings/new' }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% for key, label, limit in [('name','Hayvanın adı',100),('breed','Irkı',100),('age','Yaşı',40)] %}
+      <p><label>{{ label }} <input name="{{ key }}" required maxlength="{{ limit }}" value="{{ pet[key] if pet else '' }}"></label></p>
+      {% endfor %}
+      {% for key, label, options in [('species','Tür',categories),('city','Şehir',cities),('gender','Cinsiyet',genders),
+          ('vaccinated','Aşı', ['Bilinmiyor','Aşılı','Yok']),('neutered','Kısırlaştırma', ['Bilinmiyor','Kısırlaştırılmış','Kısırlaştırılmamış'])] %}
+      <p><label>{{ label }} <select name="{{ key }}" required>
+        {% for opt in options %}<option value="{{ opt }}" {% if pet and pet[key] == opt %}selected{% endif %}>{{ opt }}</option>{% endfor %}
+      </select></label></p>
+      {% endfor %}
+      <p><label>Huy ve açıklama <textarea name="temperament" required maxlength="500">{{ pet.temperament if pet else '' }}</textarea></label></p>
+      {% if pet %}
+        {% for photo in pet.images or [pet.image] %}
+        <p><img src="{{ photo }}" alt="İlan fotoğrafı" width="90">
+        <label><input type="radio" name="remove_photo" value="{{ loop.index0 }}"> Bu fotoğrafı kaldır</label></p>
+        {% endfor %}
+        <label><input type="radio" name="remove_photo" value="-1" checked> Fotoğrafları koru</label>
+      {% endif %}
+      <p><label>{{ 'Fotoğraf ekle' if pet else 'İlk fotoğraf' }}
+        <input type="file" name="file" accept="image/jpeg,image/png,image/webp" {% if not pet %}required{% endif %}>
+      </label></p>
+      <p>En fazla 5 fotoğraf, fotoğraf başına 5 MB.</p>
+      <button class="btn" type="submit">Kaydet</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
