@@ -58,6 +58,18 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                reporter TEXT NOT NULL,
+                reported TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                image TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         for col, ddl in [
             ("tank_light", "INTEGER NOT NULL DEFAULT 0"),
             ("tank_decor", "TEXT NOT NULL DEFAULT ''"),

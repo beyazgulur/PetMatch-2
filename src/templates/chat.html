@@ -12,7 +12,25 @@
         </div>
         <div style="display: flex; align-items: center; gap: 0.7rem;">
             <strong style="color: #1b4332;">{{ app.owner if app.applicant == user else app.applicant }}</strong>
-            <button type="button" onclick="alert('Kullanıcı şikayeti alındı.')" class="btn btn-sm btn-ghost" style="color: #b91c1c; border-color: #fca5a5;">🚩 Şikayet Et</button>
+            <button type="button" onclick="document.getElementById('reportModal').style.display='flex'" class="btn btn-sm btn-ghost" style="color: #b91c1c; border-color: #fca5a5;">🚩 Şikayet Et</button>
+        </div>
+    </div>
+
+    <div id="reportModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; padding: 1rem;">
+        <div class="card" style="width: 100%; max-width: 440px; padding: 1.5rem;">
+            <h3 style="margin-bottom: 0.8rem; color: #991b1b;">Kullanıcıyı Şikayet Et</h3>
+            <form method="post" action="/reports" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 0.8rem;">
+                <input type="hidden" name="reported" value="{{ app.owner if app.applicant == user else app.applicant }}" />
+                <textarea name="reason" rows="3" required placeholder="Şikayet nedeninizi yazın (zorunlu)..." style="width: 100%; padding: 0.65rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;"></textarea>
+                <div>
+                    <label style="display: block; font-size: 0.85rem; color: #5c4f42; margin-bottom: 0.25rem;">Fotoğraf (İsteğe bağlı)</label>
+                    <input type="file" name="file" accept="image/*" />
+                </div>
+                <div style="display: flex; gap: 0.6rem; justify-content: flex-end;">
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('reportModal').style.display='none'">İptal</button>
+                    <button type="submit" class="btn btn-sm" style="background: #dc2626; border-color: #dc2626;">Gönder</button>
+                </div>
+            </form>
         </div>
     </div>
 

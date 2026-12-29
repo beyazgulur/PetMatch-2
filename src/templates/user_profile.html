@@ -25,6 +25,10 @@
 const canvas = document.getElementById("ownerTank");
 const ctx = canvas.getContext("2d");
 const fishCount = Number("{{ fish_count }}");
+const tankLight = Number("{{ tank_light|default(0) }}");
+const tankDecor = "{{ tank_decor|default('') }}";
+const decorImg = tankDecor ? new Image() : null;
+if (decorImg) decorImg.src = `/static/images/decor/${tankDecor}`;
 const fishSprites = {
   right: [new Image(), new Image()]
 };
@@ -49,6 +53,21 @@ function draw() {
 
   ctx.fillStyle = "#c2a887";
   ctx.fillRect(0, canvas.height - 28, canvas.width, 28);
+
+  if (tankLight > 0) {
+    const barColors = ["", "#fef08a", "#fb923c", "#38bdf8"];
+    const glowColors = ["", "rgba(254,240,138,0.55)", "rgba(251,146,60,0.50)", "rgba(56,189,248,0.55)"];
+    const ledGrad = ctx.createLinearGradient(0, 0, 0, 170);
+    ledGrad.addColorStop(0, glowColors[tankLight]);
+    ledGrad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = ledGrad;
+    ctx.fillRect(0, 0, canvas.width, 170);
+    ctx.fillStyle = barColors[tankLight];
+    ctx.fillRect(20, 0, canvas.width - 40, 7);
+  }
+  if (decorImg && decorImg.complete) {
+    ctx.drawImage(decorImg, 0, canvas.height - 210, canvas.width, 210);
+  }
 
   for (const fish of fishes) {
     fish.frame = (fish.frame || 0) + 1;

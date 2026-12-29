@@ -745,6 +745,8 @@ def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> Redir
         return RedirectResponse(url="/login", status_code=303)
     for pet in pets:
         if pet.id == pet_id:
+            if pet.owner == user:
+                return RedirectResponse(url=f"/animals/{pet_id}", status_code=303)
             applications.append(
                 {
                     "id": len(applications) + 1,
@@ -1160,6 +1162,16 @@ def public_user_profile(request: Request, owner_name: str) -> HTMLResponse:
                 for p in pets
                 if p.matched and (p.owner == u["full_name"] or p.adopter == u["full_name"])
             )
+            tank_light = 0
+            tank_decor = ""
+            with get_conn() as conn:
+                row = conn.execute(
+                    "SELECT tank_light, tank_decor FROM users WHERE full_name = ?",
+                    (str(u["full_name"]),),
+                ).fetchone()
+                if row:
+                    tank_light = int(row["tank_light"])
+                    tank_decor = str(row["tank_decor"])
             return templates.TemplateResponse(
                 request,
                 "user_profile.html",
@@ -1170,9 +1182,61 @@ def public_user_profile(request: Request, owner_name: str) -> HTMLResponse:
                     "avatar": avatar,
                     "owner": u,
                     "fish_count": owner_fish,
+                    "tank_light": tank_light,
+                    "tank_decor": tank_decor,
                 },
             )
     raise HTTPException(status_code=404, detail="Üye bulunamadı")
+
+
+# Raporlar (Sadece Admin: Lupi)
+@app.get("/reports", response_class=HTMLResponse)
+def reports_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    if user != "Lupi":
+        raise HTTPException(status_code=403, detail="Yetkisiz erişim")
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT reporter, reported, reason, image, created_at FROM reports ORDER BY id DESC"
+        ).fetchall()
+    return templates.TemplateResponse(
+        request,
+        "reports.html",
+        {
+            "title": "Raporlar",
+            "active": "reports",
+            "user": user,
+            "avatar": avatar,
+            "reports": [dict(r) for r in rows],
+        },
+    )
+
+
+@app.post("/reports")
+async def create_report(
+    request: Request,
+    reported: str = Form(...),
+    reason: str = Form(...),
+    file: UploadFile | None = None,
+) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    img_url = ""
+    if file and file.filename:
+        uploads_dir = BASE_DIR / "static" / "uploads"
+        uploads_dir.mkdir(parents=True, exist_ok=True)
+        ext = Path(file.filename).suffix or ".png"
+        fname = f"report_{datetime.now().strftime('%Y%m%d%H%M%S')}{ext}"
+        (uploads_dir / fname).write_bytes(await file.read())
+        img_url = f"/static/uploads/{fname}"
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO reports (reporter, reported, reason, image, created_at) VALUES (?, ?, ?, ?, ?)",
+            (user, reported, reason.strip(), img_url, datetime.now().strftime("%d.%m.%Y %H:%M")),
+        )
+        conn.commit()
+    return RedirectResponse(url="/chat", status_code=303)
 
 
 # Çıkış

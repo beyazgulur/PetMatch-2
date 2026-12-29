@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width: 860px; margin: 0 auto;">
+    <div class="section-head" style="margin-bottom: 20px;">
+        <div>
+            <h1 class="page-title" style="margin-bottom: 6px;">Raporlar</h1>
+            <p style="color: #5c4f42; margin: 0;">Kullanıcı şikayetlerini buradan inceleyebilirsiniz</p>
+        </div>
+    </div>
+
+    {% if not reports %}
+        <div class="card" style="padding: 2rem; text-align: center;">
+            <p style="color: #4a3f35; margin: 0;">Henüz bir şikayet bulunmuyor.</p>
+        </div>
+    {% else %}
+        <div class="grid" style="grid-template-columns: 1fr; gap: 1rem;">
+            {% for r in reports %}
+            <article class="card" style="padding: 1.4rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <div>
+                        <strong style="color: #1b4332;">{{ r.reporter }}</strong>
+                        <span style="color: #6b5e50;"> → </span>
+                        <strong style="color: #991b1b;">{{ r.reported }}</strong>
+                    </div>
+                    <span class="meta">{{ r.created_at }}</span>
+                </div>
+                <p style="color: #231f1a; margin-bottom: {{ '0.8rem' if r.image else '0' }};">{{ r.reason }}</p>
+                {% if r.image %}
+                    <img src="{{ r.image }}" alt="Şikayet görseli" style="max-width: 320px; border-radius: 8px; border: 1px solid #d6c8b4;" />
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
