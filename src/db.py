@@ -140,6 +140,26 @@ def init_db() -> None:
         backfill_seed_adoptions(conn)
 
 
+def bootstrap_lupi_admin() -> None:
+    """Initialize only the disabled seed account explicitly selected as admin."""
+    password = os.getenv("LUPI_BOOTSTRAP_PASSWORD", "")
+    if not password or os.getenv("ADMIN_EMAIL", "").strip().lower() != "lupi@petmatch.com":
+        return
+    if not 12 <= len(password) <= 128:
+        raise ValueError("LUPI_BOOTSTRAP_PASSWORD must be 12–128 characters")
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT password_hash FROM users WHERE email=? AND full_name=?",
+            ("lupi@petmatch.com", "Lupi"),
+        ).fetchone()
+        if row and row["password_hash"] == "!disabled":
+            conn.execute(
+                "UPDATE users SET password_hash=?, email_verified=1 "
+                "WHERE email=? AND full_name=? AND password_hash='!disabled'",
+                (hash_password(password), "lupi@petmatch.com", "Lupi"),
+            )
+
+
 def backfill_seed_adoptions(conn: sqlite3.Connection) -> None:
     if conn.execute("SELECT 1 FROM settings WHERE key='seed_adoptions_v1'").fetchone():
         return

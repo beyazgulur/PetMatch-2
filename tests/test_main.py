@@ -9,6 +9,27 @@ from PIL import Image
 from src.main import csrf_value
 
 
+def test_lupi_bootstrap_is_opt_in_and_never_resets_existing(setup_app, monkeypatch):
+    from src import db
+
+    setup_app()
+    with db.get_conn() as conn:
+        conn.execute("UPDATE users SET password_hash='!disabled' WHERE email='lupi@petmatch.com'")
+    monkeypatch.setenv("LUPI_BOOTSTRAP_PASSWORD", "Private-test-password-123")
+    monkeypatch.setenv("ADMIN_EMAIL", "other@example.com")
+    db.bootstrap_lupi_admin()
+    with db.get_conn() as conn:
+        assert conn.execute("SELECT password_hash FROM users WHERE email='lupi@petmatch.com'").fetchone()[0] == "!disabled"
+    monkeypatch.setenv("ADMIN_EMAIL", "lupi@petmatch.com")
+    db.bootstrap_lupi_admin()
+    monkeypatch.setenv("LUPI_BOOTSTRAP_PASSWORD", "Different-test-password-123")
+    db.bootstrap_lupi_admin()
+    with db.get_conn() as conn:
+        stored = conn.execute("SELECT password_hash FROM users WHERE email='lupi@petmatch.com'").fetchone()[0]
+    assert db.verify_password("Private-test-password-123", stored)
+    assert not db.verify_password("Different-test-password-123", stored)
+
+
 def headers(client):
     token = client.cookies.get("petmatch_session")
     return {"X-CSRF-Token": csrf_value(token)} if token else {}

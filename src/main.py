@@ -27,6 +27,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.db import (
     DB_PATH,
+    bootstrap_lupi_admin,
     get_conn,
     hash_password,
     init_db,
@@ -76,6 +77,7 @@ async def check_csrf(request: Request) -> None:
 
 
 init_db()
+bootstrap_lupi_admin()
 if os.getenv("REQUIRE_EMAIL_VERIFICATION", "").lower() == "true" and not mail_enabled():
     raise RuntimeError("E-posta doğrulaması için SMTP ve PUBLIC_ORIGIN ayarları gerekli.")
 @asynccontextmanager

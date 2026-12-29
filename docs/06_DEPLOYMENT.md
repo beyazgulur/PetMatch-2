@@ -26,6 +26,16 @@ Geri yükleme için hizmeti durdurun, mevcut verinin bir kopyasını alın, ZIP 
 
 ## Yönetici
 
+Lupi örnek hesabını Render Free üzerinde açmak için Environment bölümünde
+`ADMIN_EMAIL=lupi@petmatch.com` ve `LUPI_BOOTSTRAP_PASSWORD` değerlerini tanımlayın.
+İkinci değere en az 12 karakterlik benzersiz, gizli bir şifre yazın. Dağıtımın
+ardından Lupi e-postası ve bu şifreyle giriş yapın. Başlangıç ayarı yalnızca
+şifresi `!disabled` olan Lupi hesabını açar ve mevcut şifreyi değiştirmez.
+Kalıcı veritabanı kullanıyorsanız giriş doğrulandıktan sonra başlangıç şifresini
+ortamdan kaldırın. Geçici diskte yeniden başlatma verileri sileceğinden bu ayarı
+kaldırmak Lupi’yi tekrar kapatabilir. Kalıcı depolama sağlayın ve şifreyi değiştirin.
+Şifreyi GitHub’a veya sohbet mesajlarına yazmayın.
+
 ADMIN_EMAIL yalnızca mevcut hesaba yetki verir. İlk örnek hesaplar girişe kapalıdır. Güvenilir hesap için hizmet ortamında python -m src.manage set-password --email <adres> komutuyla etkileşimli parola belirleyin. Parolaları depoya eklemeyin.
 
 ## Teslim
