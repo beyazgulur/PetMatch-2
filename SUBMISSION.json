@@ -1,9 +1,9 @@
 {
   "project_name": "PetMatch - Evcil Hayvan Sahiplendirme Platformu",
-  "live_url": "",
-  "health_endpoint": "",
+  "live_url": "https://petmatch-2.onrender.com",
+  "health_endpoint": "https://petmatch-2.onrender.com/health",
   "repo_url": "https://github.com/beyazgulur/PetMatch-2",
-  "ci_run_url": "https://github.com/beyazgulur/PetMatch-2/actions/runs/52626024857",
+  "ci_run_url": "https://github.com/beyazgulur/PetMatch-2/actions/runs/52627289880",
   "demo_video_url": "",
   "demo_timestamps": {
     "live_product_walkthrough": "",

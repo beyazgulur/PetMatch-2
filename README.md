@@ -1,9 +1,9 @@
 # PetMatch
 
-- Mevcut Render hizmeti [PetMatch](https://petmatch-2.onrender.com) ve [sağlık adresi](https://petmatch-2.onrender.com/health). Yeni sürümün dağıtımı ayrıca doğrulanmalıdır.
-- Başarılı [main CI koşusu](https://github.com/beyazgulur/PetMatch-2/actions/runs/52626024857).
+- Mevcut Render hizmeti [PetMatch](https://petmatch-2.onrender.com) ve [sağlık adresi](https://petmatch-2.onrender.com/health). Canlı sürüm 2.1.0 ve /health yanıtı doğrulandı.
+- Başarılı [main CI koşusu](https://github.com/beyazgulur/PetMatch-2/actions/runs/52627289880).
 
-Hayvan ilanlarını filtreleme, sahiplendirme başvurusu, profil, sohbet ve akvaryum özellikleri sunan FastAPI uygulaması. Bu arşiv yerel düzeltme sürümüdür.
+Hayvan ilanlarını filtreleme, sahiplendirme başvurusu, profil, sohbet ve akvaryum özellikleri sunan FastAPI uygulaması.
 
 ## Yerelde çalıştırma
 
@@ -62,7 +62,7 @@ python -m src.manage import-legacy-users --source C:\path\to\petmatch.db
 Mevcut hesaplar ve ad çakışmaları atlanır. Aktarılan kullanıcıların şifreleri kapalıdır. Her hesap için set-password ile yeni şifre belirleyin. Eski oturumlar, mesajlar, raporlar ve yüklemeler otomatik aktarılmaz. Bunları gerekiyorsa kontrollü biçimde ayrıca inceleyin. Eski sürümün bellekteki başvuruları arşivden geri getirilemez.
 
 ## Yayın durumu
-Dağıtım ayarları ve veri taşıma adımları docs/06_DEPLOYMENT.md dosyasındadır. Canlı adres ve CI koşusu doğrulandıktan sonra SUBMISSION.json güncellenmelidir. Gerçek demo videosu ayrıca hazırlanmalıdır.
+Dağıtım ayarları ve veri taşıma adımları docs/06_DEPLOYMENT.md dosyasındadır. Canlı adres ve başarılı CI koşusu SUBMISSION.json dosyasına işlendi. Gerçek demo videosu ayrıca hazırlanmalıdır.
 
 ## İlan ve hesap yönetimi
 
