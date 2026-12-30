@@ -1103,6 +1103,7 @@ def applications_page(request: Request) -> HTMLResponse:
         for a in applications
         if a.get("owner_email") == email and a.get("status") in ("Beklemede", "Onaylandı")
     ]
+    adopted_ids = {a["pet_id"] for a in adopted}
     rehomed = [
         {
             "pet_id": p.id,
@@ -1118,7 +1119,7 @@ def applications_page(request: Request) -> HTMLResponse:
             "id": 0,
         }
         for p in pets
-        if p.matched and (p.owner == user or (email and p.owner_email == email))
+        if p.matched and p.id not in adopted_ids and (p.owner == user or (email and p.owner_email == email))
     ]
     return templates.TemplateResponse(
         request,
