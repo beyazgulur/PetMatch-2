@@ -1755,6 +1755,7 @@ def reports_page(request: Request) -> HTMLResponse:
         rows = conn.execute(
             """
             SELECT r.id, r.reporter, r.reported, r.reason, r.image, r.created_at, r.status,
+                   COALESCE(u.email, '') AS reported_email,
                    COALESCE(u.warnings, 0) AS warnings, COALESCE(u.banned, 0) AS banned
             FROM reports r
             LEFT JOIN users u ON u.full_name = r.reported OR u.email = r.reported
