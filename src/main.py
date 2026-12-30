@@ -1058,11 +1058,20 @@ def applications_page(request: Request) -> HTMLResponse:
     approved = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Onaylandı"]
     rejected = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Reddedildi"]
     adopted = [
-        a
-        for a in applications
-        if a.get("applicant_email") == email
-        and a.get("owner_email") != email
-        and a["status"] == "Sahiplendirildi"
+        {
+            "pet_name": p.name,
+            "species": p.species,
+            "breed": p.breed,
+            "age": p.age,
+            "gender": p.gender,
+            "city": p.city,
+            "date": "Sahiplenildi",
+            "note": f"Eski Sahibi: {p.owner}",
+            "status": "Sahiplenildi",
+            "id": 0,
+        }
+        for p in pets
+        if p.matched and p.adopter == user
     ]
     for p in pets:
         if (
