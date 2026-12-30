@@ -1416,8 +1416,34 @@ def forgot_password_submit(request: Request, email: str = Form(...)) -> HTMLResp
         smtp_from = os.getenv("SMTP_FROM") or os.getenv("SMTP_EMAIL", "")
         smtp_password = os.getenv("SMTP_PASSWORD", "")
         resend_key = os.getenv("RESEND_API_KEY", "")
+        brevo_key = os.getenv("BREVO_API_KEY", "")
         sent = False
-        if resend_key:
+        if brevo_key:
+            try:
+                payload = json.dumps(
+                    {
+                        "sender": {"name": "PetMatch", "email": smtp_from or "yazilimpyoje@gmail.com"},
+                        "to": [{"email": key}],
+                        "subject": "PetMatch Şifre Sıfırlama Kodu",
+                        "textContent": f"PetMatch şifre sıfırlama kodunuz: {code}",
+                    }
+                ).encode("utf-8")
+                req = urllib.request.Request(
+                    "https://api.brevo.com/v3/smtp/email",
+                    data=payload,
+                    headers={
+                        "api-key": brevo_key,
+                        "Content-Type": "application/json",
+                        "accept": "application/json",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    resp.read()
+                sent = True
+            except (urllib.error.URLError, OSError) as exc:
+                print(f"Brevo API error: {exc}")
+        if not sent and resend_key:
             try:
                 payload = json.dumps(
                     {
