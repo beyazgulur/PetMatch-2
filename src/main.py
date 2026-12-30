@@ -1,5 +1,7 @@
 ﻿from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import random
@@ -688,8 +690,40 @@ def seed_users() -> None:
 seed_users()
 
 
+SESSION_SECRET = os.getenv("SESSION_SECRET") or secrets.token_hex(32)
+
+
+def sign_session(email: str) -> str:
+    sig = hmac.new(SESSION_SECRET.encode("utf-8"), email.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"{email}|{sig}"
+
+
+def verify_session(token: str | None) -> str | None:
+    if not token or "|" not in token:
+        return None
+    email, sig = token.rsplit("|", 1)
+    expected = hmac.new(SESSION_SECRET.encode("utf-8"), email.encode("utf-8"), hashlib.sha256).hexdigest()
+    if hmac.compare_digest(sig, expected):
+        return email
+    return None
+
+
+def get_current_email(request: Request) -> str | None:
+    return verify_session(request.cookies.get("petmatch_user"))
+
+
+def set_auth_cookie(resp: RedirectResponse, email: str, request: Request) -> None:
+    resp.set_cookie(
+        "petmatch_user",
+        sign_session(email),
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+    )
+
+
 def get_current_user(request: Request) -> tuple[str | None, int, str | None]:
-    email = request.cookies.get("petmatch_user")
+    email = get_current_email(request)
     if not email:
         return None, 0, None
     with get_conn() as conn:
@@ -761,7 +795,7 @@ def new_animal_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
-    email = request.cookies.get("petmatch_user") or ""
+    email = get_current_email(request) or ""
     user_city = "İstanbul"
     with get_conn() as conn:
         row = conn.execute("SELECT city FROM users WHERE email = ?", (email,)).fetchone()
@@ -1002,34 +1036,51 @@ def applications_page(request: Request) -> HTMLResponse:
     )
 
 
+def _get_app_or_404(app_id: int) -> dict[str, object]:
+    item = next((a for a in applications if a["id"] == app_id), None)
+    if not item:
+        raise HTTPException(status_code=404, detail="Başvuru bulunamadı")
+    return item
+
+
 # Başvuru Onay / Red / Sahiplendirildi / Sil
 @app.post("/applications/{app_id}/approve")
-def approve_application(app_id: int) -> RedirectResponse:
-    for item in applications:
-        if item["id"] == app_id:
-            item["status"] = "Onaylandı"
-            break
+def approve_application(request: Request, app_id: int) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
+    item = _get_app_or_404(app_id)
+    if item.get("owner") != user:
+        raise HTTPException(status_code=403, detail="Yetkisiz işlem")
+    item["status"] = "Onaylandı"
     return RedirectResponse(url="/applications", status_code=303)
 
 
 @app.post("/applications/{app_id}/reject")
-def reject_application(app_id: int) -> RedirectResponse:
-    for item in applications:
-        if item["id"] == app_id:
-            item["status"] = "Reddedildi"
-            break
+def reject_application(request: Request, app_id: int) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
+    item = _get_app_or_404(app_id)
+    if item.get("owner") != user:
+        raise HTTPException(status_code=403, detail="Yetkisiz işlem")
+    item["status"] = "Reddedildi"
     return RedirectResponse(url="/applications", status_code=303)
 
 
 @app.post("/applications/{app_id}/adopt")
-def adopt_application(app_id: int) -> RedirectResponse:
-    for item in applications:
-        if item["id"] == app_id:
-            item["status"] = "Sahiplendirildi"
-            for pet in pets:
-                if pet.id == item.get("pet_id"):
-                    pet.matched = True
-                    break
+def adopt_application(request: Request, app_id: int) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
+    item = _get_app_or_404(app_id)
+    if item.get("owner") != user:
+        raise HTTPException(status_code=403, detail="Yetkisiz işlem")
+    item["status"] = "Sahiplendirildi"
+    for pet in pets:
+        if pet.id == item.get("pet_id"):
+            pet.matched = True
+            pet.adopter = str(item.get("applicant") or "")
             break
     return RedirectResponse(url="/applications", status_code=303)
 
@@ -1123,11 +1174,14 @@ def close_chat(request: Request, app_id: int) -> RedirectResponse:
 
 # Başvuru İptal
 @app.post("/applications/{app_id}/cancel")
-def cancel_application(app_id: int) -> RedirectResponse:
-    for idx, item in enumerate(applications):
-        if item["id"] == app_id:
-            applications.pop(idx)
-            break
+def cancel_application(request: Request, app_id: int) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
+    item = _get_app_or_404(app_id)
+    if item.get("applicant") != user:
+        raise HTTPException(status_code=403, detail="Yetkisiz işlem")
+    applications.remove(item)
     return RedirectResponse(url="/applications", status_code=303)
 
 
@@ -1161,7 +1215,7 @@ SHOP_ITEMS = [
 @app.get("/aquarium", response_class=HTMLResponse)
 def aquarium_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
-    email = request.cookies.get("petmatch_user")
+    email = get_current_email(request)
     fish_count = (
         sum(1 for p in pets if p.matched and (p.owner == user or p.adopter == user))
         if user
@@ -1197,7 +1251,7 @@ def aquarium_page(request: Request) -> HTMLResponse:
 def save_aquarium(
     request: Request, light: int = Form(0), decor: str = Form("")
 ) -> dict[str, str]:
-    email = request.cookies.get("petmatch_user")
+    email = get_current_email(request)
     if email:
         with get_conn() as conn:
             conn.execute(
@@ -1264,7 +1318,7 @@ def login_submit(
             status_code=400,
         )
     resp = RedirectResponse(url="/", status_code=303)
-    resp.set_cookie("petmatch_user", key, httponly=True)
+    set_auth_cookie(resp, key, request)
     return resp
 
 
@@ -1504,7 +1558,7 @@ def register_submit(
         )
         conn.commit()
     resp = RedirectResponse(url="/", status_code=303)
-    resp.set_cookie("petmatch_user", key, httponly=True)
+    set_auth_cookie(resp, key, request)
     return resp
 
 
@@ -1530,7 +1584,7 @@ def profile_page(request: Request) -> HTMLResponse:
 
 @app.post("/profile/preset")
 def select_preset_avatar(request: Request, avatar_choice: str = Form(...)) -> RedirectResponse:
-    email = request.cookies.get("petmatch_user")
+    email = get_current_email(request)
     if not email:
         return RedirectResponse(url="/login", status_code=303)
     if avatar_choice in PRESET_AVATARS:
@@ -1542,7 +1596,7 @@ def select_preset_avatar(request: Request, avatar_choice: str = Form(...)) -> Re
 
 @app.post("/profile/avatar")
 async def upload_avatar(request: Request, file: UploadFile) -> RedirectResponse:
-    email = request.cookies.get("petmatch_user")
+    email = get_current_email(request)
     if not email:
         return RedirectResponse(url="/login", status_code=303)
     uploads_dir = BASE_DIR / "static" / "uploads"
@@ -1600,7 +1654,7 @@ def public_user_profile(request: Request, owner_name: str) -> HTMLResponse:
 @app.get("/reports", response_class=HTMLResponse)
 def reports_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
-    if user != "Lupi":
+    if get_current_email(request) != "lupi@petmatch.com":
         raise HTTPException(status_code=403, detail="Yetkisiz erişim")
     with get_conn() as conn:
         rows = conn.execute(
