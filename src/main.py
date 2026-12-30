@@ -812,14 +812,20 @@ def animals_page(
     city: str = "Tümü",
     gender: str = "Tümü",
     q: str = "",
+    mine: str = "",
 ) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
+    email = get_current_email(request)
     items = get_pets(species=species, city=city, gender=gender, q=q)
     with get_conn() as conn:
         banned_rows = conn.execute("SELECT full_name, email FROM users WHERE banned = 1").fetchall()
     banned_names = {str(r["full_name"]) for r in banned_rows} | {str(r["email"]) for r in banned_rows}
     if banned_names:
         items = [p for p in items if p.owner not in banned_names and p.owner_email not in banned_names]
+    if user and mine == "hide":
+        items = [p for p in items if p.owner != user and p.owner_email != email]
+    elif user and mine == "only":
+        items = [p for p in items if p.owner == user or p.owner_email == email]
     return templates.TemplateResponse(
         request,
         "animals.html",
@@ -832,6 +838,7 @@ def animals_page(
             "categories": CATEGORIES,
             "cities": CITIES,
             "genders": GENDERS,
+            "mine": mine,
             "species": species,
             "city": city,
             "gender": gender,
@@ -1080,6 +1087,22 @@ def applications_page(request: Request) -> HTMLResponse:
         for a in applications
         if a.get("owner_email") == email and a.get("status") in ("Beklemede", "Onaylandı")
     ]
+    rehomed = [
+        {
+            "pet_name": p.name,
+            "species": p.species,
+            "breed": p.breed,
+            "age": p.age,
+            "gender": p.gender,
+            "city": p.city,
+            "date": "Sahiplendirildi",
+            "note": f"Yeni Sahibi: {p.adopter}",
+            "status": "Sahiplendirildi",
+            "id": 0,
+        }
+        for p in pets
+        if p.matched and (p.owner == user or (email and p.owner_email == email))
+    ]
     return templates.TemplateResponse(
         request,
         "applications.html",
@@ -1092,6 +1115,7 @@ def applications_page(request: Request) -> HTMLResponse:
             "approved": approved,
             "rejected": rejected,
             "adopted": adopted,
+            "rehomed": rehomed,
             "incoming": incoming,
         },
     )

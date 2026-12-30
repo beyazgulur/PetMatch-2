@@ -36,9 +36,13 @@
             {% endfor %}
         </select>
 
-        <div style="display: flex; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
             <button class="btn btn-primary" type="submit">Filtrele</button>
             <a class="btn btn-ghost" href="/animals">Sıfırla</a>
+            {% if user %}
+                <a class="btn {{ 'btn-primary' if mine == 'hide' else 'btn-ghost' }}" href="/animals?mine=hide">Kendi İlanlarımı Gösterme</a>
+                <a class="btn {{ 'btn-primary' if mine == 'only' else 'btn-ghost' }}" href="/animals?mine=only">Kendi İlanlarımı Gör</a>
+            {% endif %}
         </div>
     </form>
 
