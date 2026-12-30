@@ -8,6 +8,12 @@
         </div>
     </div>
 
+    {% if request.query_params.get('msg') %}
+        <div class="card" style="padding: 0.9rem 1.2rem; margin-bottom: 1rem; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-weight: 600;">
+            {{ request.query_params.get('msg') }}
+        </div>
+    {% endif %}
+
     <div class="card" style="padding: 1.2rem; margin-bottom: 1.5rem;">
         <h3 style="margin-top: 0; margin-bottom: 0.7rem; font-size: 1rem;">Doğrudan Hesap Banla</h3>
         <form method="post" action="/admin/ban" style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
@@ -51,8 +57,9 @@
                         <img src="{{ r.image }}" alt="Şikayet görseli" style="max-width: 320px; border-radius: 8px; border: 1px solid #d6c8b4;" />
                     </div>
                 {% endif %}
-                <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
-                    <form method="post" action="/reports/{{ r.id }}/warn">
+                <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+                    <form method="post" action="/reports/{{ r.id }}/warn" style="display: flex; gap: 0.4rem; align-items: center;">
+                        <input type="text" name="warn_reason" placeholder="Uyarı nedeni..." required style="padding: 0.4rem 0.6rem; border: 1px solid #d6c8b4; border-radius: 6px; background: #fff; color: #1f2937; font-size: 0.85rem;" />
                         <button type="submit" style="background: #d97706; color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer;">Uyarı Yap</button>
                     </form>
                     <form method="post" action="/reports/{{ r.id }}/escalate">

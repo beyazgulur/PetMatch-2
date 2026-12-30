@@ -746,7 +746,16 @@ def verify_session(token: str | None) -> str | None:
 
 
 def get_current_email(request: Request) -> str | None:
-    return verify_session(request.cookies.get("petmatch_user"))
+    email = verify_session(request.cookies.get("petmatch_user"))
+    if not email:
+        return None
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT banned, under_review FROM users WHERE email = ?", (email,)
+        ).fetchone()
+    if row and (int(row["banned"]) or int(row["under_review"])):
+        return None
+    return email
 
 
 def set_auth_cookie(resp: RedirectResponse, email: str, request: Request) -> None:
@@ -806,6 +815,11 @@ def animals_page(
 ) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
     items = get_pets(species=species, city=city, gender=gender, q=q)
+    with get_conn() as conn:
+        banned_rows = conn.execute("SELECT full_name, email FROM users WHERE banned = 1").fetchall()
+    banned_names = {str(r["full_name"]) for r in banned_rows} | {str(r["email"]) for r in banned_rows}
+    if banned_names:
+        items = [p for p in items if p.owner not in banned_names and p.owner_email not in banned_names]
     return templates.TemplateResponse(
         request,
         "animals.html",
@@ -1792,14 +1806,16 @@ def reports_page(request: Request) -> HTMLResponse:
 
 
 @app.post("/reports/{report_id}/warn")
-def warn_reported_user(request: Request, report_id: int) -> RedirectResponse:
+def warn_reported_user(
+    request: Request, report_id: int, warn_reason: str = Form("")
+) -> RedirectResponse:
     _require_admin(request)
     with get_conn() as conn:
         rep = conn.execute("SELECT reported, reason FROM reports WHERE id = ?", (report_id,)).fetchone()
         if not rep:
             raise HTTPException(status_code=404, detail="Rapor bulunamadı")
         reported = str(rep["reported"])
-        reason = str(rep["reason"])
+        reason_text = warn_reason.strip() or str(rep["reason"])
         conn.execute(
             "UPDATE users SET warnings = warnings + 1 WHERE full_name = ? OR email = ?",
             (reported, reported),
@@ -1814,7 +1830,7 @@ def warn_reported_user(request: Request, report_id: int) -> RedirectResponse:
                 "INSERT INTO notifications (user_email, message, created_at) VALUES (?, ?, ?)",
                 (
                     str(u["email"]),
-                    f"Yöneticiden uyarı aldınız ({new_warnings}/3). Sebep: {reason}",
+                    f"Yöneticiden uyarı aldınız ({new_warnings}/3). Sebep: {reason_text}",
                     datetime.now().strftime("%d.%m.%Y %H:%M"),
                 ),
             )
@@ -1888,7 +1904,7 @@ def escalate_report(request: Request, report_id: int) -> RedirectResponse:
             (report_id,),
         )
         conn.commit()
-    return RedirectResponse(url="/reports", status_code=303)
+    return RedirectResponse(url="/reports?msg=Destek+ekibine+mesaj+gitmi%C5%9Ftir", status_code=303)
 
 
 @app.post("/reports/{report_id}/ban")
