@@ -17,7 +17,7 @@ graph LR
 - `GET /applications` - Başvurularım
 - `POST /login`, `POST /register`, `GET /logout` - Kimlik doğrulama
 - `GET /profile`, `POST /profile/avatar`, `POST /profile/preset` - Profil yönetimi
-- `GET /donate` - İnteraktif akvaryum
+- `GET /aquarium` - İnteraktif akvaryum
 - `GET /api/pets`, `POST /api/pets`, `DELETE /api/pets/{pet_id}` - JSON API
 
 ## Mimari Kararlar (ADR)
@@ -30,3 +30,47 @@ graph LR
 - **Bağlam:** Sayfalar arası giriş durumunun korunması.
 - **Karar:** `httponly` `petmatch_user` çerezi kullanıldı.
 - **Gerekçe:** Tüm sayfalarda tutarlı oturum kontrolü sağlar.
+
+## Veritabanı Şeması (ERD)
+```mermaid
+erDiagram
+    USERS ||--o{ APPLICATIONS : "başvurur"
+    USERS ||--o{ REPORTS : "şikayet eder"
+    APPLICATIONS ||--o{ MESSAGES : "içerir"
+
+    USERS {
+        text email PK
+        text full_name
+        text password
+        int days
+        text city
+        text avatar
+        int tank_light
+        text tank_decor
+    }
+    APPLICATIONS {
+        int id PK
+        text user_email FK
+        int pet_id
+        text pet_name
+        text species
+        text status
+        int chat_closed
+    }
+    MESSAGES {
+        int id PK
+        int app_id FK
+        text sender
+        text text
+        text created_at
+    }
+    REPORTS {
+        int id PK
+        text reporter
+        text reported
+        text reason
+        text image
+        text created_at
+    }
+```
+> Not: Aktif ilanlar ve anlık başvuru akışı bellek içi veri katmanında da işlenmekte olup, kullanıcılar, mesajlar ve raporlar kalıcı olarak SQLite (`petmatch.db`) üzerinde saklanmaktadır.

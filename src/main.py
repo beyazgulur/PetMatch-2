@@ -45,6 +45,7 @@ class Pet(BaseModel):
     vaccinated: str = "Aşılı"
     neutered: str = "Kısırlaştırılmış"
     owner: str = "PetMatch Üyesi"
+    owner_email: str = ""
     adopter: str | None = None
     image: str
     images: list[str] = []
@@ -581,6 +582,12 @@ def get_pets(
     return result
 
 
+def _owner_email_for_pet(pet: Pet) -> str:
+    if pet.owner_email:
+        return pet.owner_email
+    return next((e for e, u in users.items() if u["full_name"] == pet.owner), "")
+
+
 # Ekle
 @app.post("/api/pets", response_model=Pet, status_code=201)
 def add_pet(request: Request, payload: PetCreate) -> Pet:
@@ -588,7 +595,7 @@ def add_pet(request: Request, payload: PetCreate) -> Pet:
     user, _, _ = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
-    pet = Pet(id=next_id, owner=user, **payload.model_dump())
+    pet = Pet(id=next_id, owner=user, owner_email=get_current_email(request) or "", **payload.model_dump())
     next_id += 1
     pets.append(pet)
     return pet
@@ -597,12 +604,12 @@ def add_pet(request: Request, payload: PetCreate) -> Pet:
 # Eşleştir
 @app.post("/api/pets/{pet_id}/match", response_model=Pet)
 def toggle_match(request: Request, pet_id: int) -> Pet:
-    user, _, _ = get_current_user(request)
-    if not user:
+    email = get_current_email(request)
+    if not email:
         raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     for pet in pets:
         if pet.id == pet_id:
-            if pet.owner != user:
+            if _owner_email_for_pet(pet) != email:
                 raise HTTPException(status_code=403, detail="Yetkisiz işlem")
             pet.matched = not pet.matched
             return pet
@@ -612,12 +619,12 @@ def toggle_match(request: Request, pet_id: int) -> Pet:
 # Sil
 @app.delete("/api/pets/{pet_id}", status_code=204)
 def remove_pet(request: Request, pet_id: int) -> None:
-    user, _, _ = get_current_user(request)
-    if not user:
+    email = get_current_email(request)
+    if not email:
         raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     for idx, pet in enumerate(pets):
         if pet.id == pet_id:
-            if pet.owner != user:
+            if _owner_email_for_pet(pet) != email:
                 raise HTTPException(status_code=403, detail="Yetkisiz işlem")
             pets.pop(idx)
             return
@@ -883,6 +890,7 @@ async def create_animal_listing(
             vaccinated=vaccinated,
             neutered=neutered,
             owner=user,
+            owner_email=get_current_email(request) or "",
             image=image_url,
         ),
     )
@@ -895,7 +903,7 @@ def edit_animal_page(request: Request, pet_id: int) -> HTMLResponse:
     if not user:
         return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
     pet = next((p for p in pets if p.id == pet_id), None)
-    if not pet or pet.owner != user:
+    if not pet or _owner_email_for_pet(pet) != (get_current_email(request) or ""):
         raise HTTPException(status_code=403, detail="Bu ilanı düzenleme yetkiniz yok")
     return templates.TemplateResponse(
         request,
@@ -931,7 +939,7 @@ def update_animal_listing(
     if not user:
         return RedirectResponse(url="/login", status_code=303)
     pet = next((p for p in pets if p.id == pet_id), None)
-    if not pet or pet.owner != user:
+    if not pet or _owner_email_for_pet(pet) != (get_current_email(request) or ""):
         raise HTTPException(status_code=403, detail="Bu ilanı düzenleme yetkiniz yok")
     pet.name = name.strip()
     pet.species = species
@@ -951,7 +959,7 @@ def delete_animal_listing(request: Request, pet_id: int) -> RedirectResponse:
     if not user:
         return RedirectResponse(url="/login", status_code=303)
     pet = next((p for p in pets if p.id == pet_id), None)
-    if not pet or pet.owner != user:
+    if not pet or _owner_email_for_pet(pet) != (get_current_email(request) or ""):
         raise HTTPException(status_code=403, detail="Bu ilanı silme yetkiniz yok")
     pets.remove(pet)
     return RedirectResponse(url="/animals", status_code=303)
@@ -1001,9 +1009,7 @@ def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> Redir
                     "applicant": user,
                     "applicant_email": get_current_email(request) or "",
                     "owner": pet.owner,
-                    "owner_email": next(
-                        (e for e, u in users.items() if u["full_name"] == pet.owner), ""
-                    ),
+                    "owner_email": _owner_email_for_pet(pet),
                     "date": "27.12.2026",
                     "note": note.strip(),
                     "status": "Beklemede",
@@ -1290,24 +1296,6 @@ def save_aquarium(
             )
             conn.commit()
     return {"status": "ok"}
-
-
-# Bağış Ödeme
-@app.get("/donate/pay", response_class=HTMLResponse)
-def donate_pay_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request,
-        "donate_pay.html",
-        {"title": "Bağış Yap", "active": "donate", "user": None},
-    )
-
-
-@app.post("/donate/pay")
-def donate_pay_submit(amount: int = Form(...)) -> RedirectResponse:
-    global balance
-    if amount > 0:
-        balance += amount // 10
-    return RedirectResponse(url="/donate", status_code=303)
 
 
 # Giriş
@@ -1730,16 +1718,3 @@ def logout() -> RedirectResponse:
     resp = RedirectResponse(url="/", status_code=303)
     resp.delete_cookie("petmatch_user")
     return resp
-@app.get("/shop", response_class=HTMLResponse)
-def shop_page(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(
-        request,
-        "shop.html",
-        {
-            "title": "Süs Mağazası",
-            "active": "donate",
-            "user": None,
-            "balance": balance,
-            "shop_items": SHOP_ITEMS,
-        },
-    )
