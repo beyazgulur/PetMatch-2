@@ -436,42 +436,44 @@ function draw() {
     ctx.fill();
   }
 
-  crab.frame += 1;
-  let crabGoingForFood = false;
-  if (crabFoods.length > 0) {
-    crabGoingForFood = true;
-    let nearestIdx = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < crabFoods.length; i++) {
-      const d = Math.abs(crabFoods[i].x - crab.x);
-      if (d < bestDist) {
-        bestDist = d;
-        nearestIdx = i;
+  if (isLoggedIn) {
+    crab.frame += 1;
+    let crabGoingForFood = false;
+    if (crabFoods.length > 0) {
+      crabGoingForFood = true;
+      let nearestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < crabFoods.length; i++) {
+        const d = Math.abs(crabFoods[i].x - crab.x);
+        if (d < bestDist) {
+          bestDist = d;
+          nearestIdx = i;
+        }
       }
-    }
-    const target = crabFoods[nearestIdx];
-    const dx = target.x - crab.x;
-    if (Math.abs(dx) > 4) {
-      crab.vx = Math.sign(dx) * 1.1;
+      const target = crabFoods[nearestIdx];
+      const dx = target.x - crab.x;
+      if (Math.abs(dx) > 4) {
+        crab.vx = Math.sign(dx) * 1.1;
+        crab.x += crab.vx;
+      }
+      if (Math.abs(target.x - crab.x) < 28 && target.y >= canvas.height - 55) {
+        crabFoods.splice(nearestIdx, 1);
+      }
+    } else {
       crab.x += crab.vx;
+      if (crab.x < 45) { crab.x = 45; crab.vx = Math.abs(crab.vx); }
+      if (crab.x > canvas.width - 45) { crab.x = canvas.width - 45; crab.vx = -Math.abs(crab.vx); }
     }
-    if (Math.abs(target.x - crab.x) < 28 && target.y >= canvas.height - 55) {
-      crabFoods.splice(nearestIdx, 1);
-    }
-  } else {
-    crab.x += crab.vx;
-    if (crab.x < 45) { crab.x = 45; crab.vx = Math.abs(crab.vx); }
-    if (crab.x > canvas.width - 45) { crab.x = canvas.width - 45; crab.vx = -Math.abs(crab.vx); }
-  }
 
-  const cFrames = crabGoingForFood ? crabClawFrames : crabWalkFrames;
-  const cSprite = cFrames[Math.floor(crab.frame / 14) % cFrames.length];
-  if (cSprite && cSprite.complete) {
-    ctx.save();
-    ctx.translate(crab.x, canvas.height - 44);
-    if (crab.vx < 0) ctx.scale(-1, 1);
-    ctx.drawImage(cSprite, -30, -24, 60, 48);
-    ctx.restore();
+    const cFrames = crabGoingForFood ? crabClawFrames : crabWalkFrames;
+    const cSprite = cFrames[Math.floor(crab.frame / 14) % cFrames.length];
+    if (cSprite && cSprite.complete) {
+      ctx.save();
+      ctx.translate(crab.x, canvas.height - 44);
+      if (crab.vx < 0) ctx.scale(-1, 1);
+      ctx.drawImage(cSprite, -30, -24, 60, 48);
+      ctx.restore();
+    }
   }
 
   requestAnimationFrame(draw);

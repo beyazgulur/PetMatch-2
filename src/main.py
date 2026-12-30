@@ -1263,7 +1263,7 @@ def aquarium_page(request: Request) -> HTMLResponse:
                 tank_decor = str(row["tank_decor"])
     return templates.TemplateResponse(
         request,
-        "donate.html",
+        "aquarium.html",
         {
             "title": "Akvaryum",
             "active": "aquarium",
