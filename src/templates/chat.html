@@ -10,8 +10,13 @@
                 <button type="button" onclick="setChatTheme('#fef3c7','#231f1a','#fffbeb','#d97706','#ffffff')" style="width:24px;height:24px;border-radius:50%;background:#fde68a;border:2px solid #d6c8b4;cursor:pointer;"></button>
             </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 0.7rem;">
+        <div style="display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap;">
             <strong style="color: #1b4332;">{{ app.owner if app.applicant == user else app.applicant }}</strong>
+            {% if not chat_closed %}
+            <form method="post" action="/applications/{{ app.id }}/close-chat" style="margin: 0;">
+                <button type="submit" class="btn btn-sm btn-ghost" style="color: #92400e; border-color: #fcd34d;">Sohbeti Bitir</button>
+            </form>
+            {% endif %}
             <button type="button" onclick="document.getElementById('reportModal').style.display='flex'" class="btn btn-sm btn-ghost" style="color: #b91c1c; border-color: #fca5a5;">🚩 Şikayet Et</button>
         </div>
     </div>
@@ -50,10 +55,16 @@
         {% endif %}
     </div>
 
-    <form method="post" action="/applications/{{ app.id }}/chat" style="display: flex; gap: 0.6rem;">
-        <input id="msgInput" type="text" name="text" required placeholder="Mesajınızı yazın..." style="flex: 1; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
-        <button id="sendBtn" class="btn" type="submit">Gönder</button>
-    </form>
+    {% if chat_closed %}
+        <div style="padding: 0.85rem 1rem; border-radius: 8px; background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; text-align: center; font-weight: 600;">
+            Bu sohbet sonlandırıldı ve donduruldu. Artık mesaj gönderilemez.
+        </div>
+    {% else %}
+        <form method="post" action="/applications/{{ app.id }}/chat" style="display: flex; gap: 0.6rem;">
+            <input id="msgInput" type="text" name="text" required placeholder="Mesajınızı yazın..." style="flex: 1; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #d6c8b4; background: #faf7f2; color: #231f1a;" />
+            <button id="sendBtn" class="btn" type="submit">Gönder</button>
+        </form>
+    {% endif %}
 </div>
 
 <script>

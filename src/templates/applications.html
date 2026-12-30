@@ -36,6 +36,7 @@
                             <form method="post" action="/applications/{{ app.id }}/reject" style="margin: 0;"><button class="btn btn-sm btn-ghost" type="submit">Reddet</button></form>
                         {% elif app.status == 'Onaylandı' %}
                             <a class="btn btn-sm" href="/applications/{{ app.id }}/chat">Sohbet</a>
+                            <form method="post" action="/applications/{{ app.id }}/reject" style="margin: 0;"><button class="btn btn-sm btn-ghost" type="submit" style="color: #b91c1c; border-color: #fca5a5;">Başvuru Reddedildi</button></form>
                             <form method="post" action="/applications/{{ app.id }}/adopt" style="margin: 0;"><button class="btn btn-sm" type="submit" style="background: #5c4332; border-color: #5c4332; color: #ffffff;">Sahiplendirildi</button></form>
                         {% endif %}
                     </div>
@@ -81,6 +82,11 @@
                             {% endif %}
                             {% if app.status == 'Onaylandı' %}
                                 <a class="btn btn-sm" href="/applications/{{ app.id }}/chat">Sohbet</a>
+                                {% if app.owner == user %}
+                                <form method="post" action="/applications/{{ app.id }}/reject" style="margin: 0;">
+                                    <button class="btn btn-sm btn-ghost" type="submit" style="color: #b91c1c; border-color: #fca5a5;">Başvuru Reddedildi</button>
+                                </form>
+                                {% endif %}
                             {% endif %}
                             {% if app.status in ['Beklemede', 'Reddedildi'] %}
                                 <form method="post" action="/applications/{{ app.id }}/cancel" style="margin: 0;">

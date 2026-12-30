@@ -50,7 +50,13 @@
                     <p style="color: #5c4f42; font-size: 0.9rem; margin-bottom: 0.6rem;">Başvuru yapabilmek için giriş yapmalısınız.</p>
                     <a class="btn btn-sm" href="/login">Giriş Yap</a>
                 {% elif user == pet.owner %}
-                    <p style="color: #5c4f42; font-size: 0.9rem;">Bu ilan size ait.</p>
+                    <p style="color: #5c4f42; font-size: 0.9rem; margin-bottom: 0.7rem;">Bu ilan size ait.</p>
+                    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+                        <a class="btn btn-sm" href="/animals/{{ pet.id }}/edit">İlanı Düzenle</a>
+                        <form method="post" action="/animals/{{ pet.id }}/delete" onsubmit="return confirm('Bu ilanı silmek istediğinize emin misiniz?');">
+                            <button class="btn btn-sm btn-ghost" type="submit" style="color: #b91c1c; border-color: #fca5a5;">İlanı Sil</button>
+                        </form>
+                    </div>
                 {% elif pet.matched %}
                     <span class="status status-done">Bu dostumuz yuvasını buldu</span>
                 {% else %}

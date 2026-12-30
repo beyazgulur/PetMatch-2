@@ -6,6 +6,9 @@
             <h1 class="page-title" style="margin-bottom: 6px;">Yuva Arayan Dostlar</h1>
             <p style="color: #5c4f42; margin: 0;">Sana en uygun hayat arkadaşını keşfet</p>
         </div>
+        {% if user %}
+        <a class="btn btn-sm" href="/animals/new">+ İlan Ver</a>
+        {% endif %}
     </div>
 
     <form class="filters" method="get" action="/animals" style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">

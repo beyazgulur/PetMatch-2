@@ -43,7 +43,8 @@ def init_db() -> None:
                 city TEXT NOT NULL,
                 date TEXT NOT NULL,
                 note TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'Beklemede'
+                status TEXT NOT NULL DEFAULT 'Beklemede',
+                chat_closed INTEGER NOT NULL DEFAULT 0
             )
             """
         )
@@ -78,4 +79,8 @@ def init_db() -> None:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
             except sqlite3.OperationalError:
                 pass
+        try:
+            conn.execute("ALTER TABLE applications ADD COLUMN chat_closed INTEGER NOT NULL DEFAULT 0")
+        except sqlite3.OperationalError:
+            pass
         conn.commit()

@@ -1,7 +1,14 @@
 from __future__ import annotations
 
+import json
+import os
 import random
-from datetime import datetime
+import secrets
+import smtplib
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta
+from email.message import EmailMessage
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
@@ -13,6 +20,13 @@ from pydantic import BaseModel, Field
 from src.db import get_conn, init_db
 
 BASE_DIR = Path(__file__).resolve().parent
+ENV_PATH = BASE_DIR.parent / ".env"
+if ENV_PATH.exists():
+    for _line in ENV_PATH.read_text(encoding="utf-8").splitlines():
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip())
 
 init_db()
 app = FastAPI(title="PetMatch", version="1.0.0")
@@ -742,6 +756,147 @@ def animals_page(
 
 
 # İlan Detay
+@app.get("/animals/new", response_class=HTMLResponse)
+def new_animal_page(request: Request) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+    email = request.cookies.get("petmatch_user") or ""
+    user_city = "İstanbul"
+    with get_conn() as conn:
+        row = conn.execute("SELECT city FROM users WHERE email = ?", (email,)).fetchone()
+        if row and row["city"]:
+            user_city = str(row["city"])
+    return templates.TemplateResponse(
+        request,
+        "animal_new.html",
+        {
+            "title": "İlan Ver",
+            "active": "animals",
+            "user": user,
+            "avatar": avatar,
+            "user_city": user_city,
+            "cities": CITIES,
+            "species_list": CATEGORIES,
+            "genders": GENDERS,
+        },
+    )
+
+
+@app.post("/animals/new")
+async def create_animal_listing(
+    request: Request,
+    name: str = Form(...),
+    species: str = Form(...),
+    breed: str = Form(...),
+    age: str = Form(...),
+    gender: str = Form(...),
+    city: str = Form(...),
+    temperament: str = Form(...),
+    vaccinated: str = Form("Evet"),
+    neutered: str = Form("Hayır"),
+    file: UploadFile | None = None,
+) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    image_url = "/static/images/avatars/member-1.jpg"
+    if file and file.filename:
+        uploads_dir = BASE_DIR / "static" / "uploads"
+        uploads_dir.mkdir(parents=True, exist_ok=True)
+        ext = Path(file.filename).suffix or ".jpg"
+        fname = f"pet_{int(datetime.now().timestamp())}_{random.randint(100,999)}{ext}"
+        (uploads_dir / fname).write_bytes(await file.read())
+        image_url = f"/static/uploads/{fname}"
+    new_id = max((p.id for p in pets), default=0) + 1
+    pets.insert(
+        0,
+        Pet(
+            id=new_id,
+            name=name.strip(),
+            species=species,
+            breed=breed.strip(),
+            age=age.strip(),
+            gender=gender,
+            city=city,
+            temperament=temperament.strip(),
+            vaccinated=vaccinated,
+            neutered=neutered,
+            owner=user,
+            image=image_url,
+        ),
+    )
+    return RedirectResponse(url=f"/animals/{new_id}", status_code=303)
+
+
+@app.get("/animals/{pet_id}/edit", response_class=HTMLResponse)
+def edit_animal_page(request: Request, pet_id: int) -> HTMLResponse:
+    user, _, avatar = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+    pet = next((p for p in pets if p.id == pet_id), None)
+    if not pet or pet.owner != user:
+        raise HTTPException(status_code=403, detail="Bu ilanı düzenleme yetkiniz yok")
+    return templates.TemplateResponse(
+        request,
+        "animal_edit.html",
+        {
+            "title": f"{pet.name} - Düzenle",
+            "active": "animals",
+            "user": user,
+            "avatar": avatar,
+            "pet": pet,
+            "cities": CITIES,
+            "species_list": CATEGORIES,
+            "genders": GENDERS,
+        },
+    )
+
+
+@app.post("/animals/{pet_id}/edit")
+def update_animal_listing(
+    request: Request,
+    pet_id: int,
+    name: str = Form(...),
+    species: str = Form(...),
+    breed: str = Form(...),
+    age: str = Form(...),
+    gender: str = Form(...),
+    city: str = Form(...),
+    temperament: str = Form(...),
+    vaccinated: str = Form("Evet"),
+    neutered: str = Form("Hayır"),
+) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    pet = next((p for p in pets if p.id == pet_id), None)
+    if not pet or pet.owner != user:
+        raise HTTPException(status_code=403, detail="Bu ilanı düzenleme yetkiniz yok")
+    pet.name = name.strip()
+    pet.species = species
+    pet.breed = breed.strip()
+    pet.age = age.strip()
+    pet.gender = gender
+    pet.city = city
+    pet.temperament = temperament.strip()
+    pet.vaccinated = vaccinated
+    pet.neutered = neutered
+    return RedirectResponse(url=f"/animals/{pet_id}", status_code=303)
+
+
+@app.post("/animals/{pet_id}/delete")
+def delete_animal_listing(request: Request, pet_id: int) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    pet = next((p for p in pets if p.id == pet_id), None)
+    if not pet or pet.owner != user:
+        raise HTTPException(status_code=403, detail="Bu ilanı silme yetkiniz yok")
+    pets.remove(pet)
+    return RedirectResponse(url="/animals", status_code=303)
+
+
 @app.get("/animals/{pet_id}", response_class=HTMLResponse)
 def animal_detail(request: Request, pet_id: int) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
@@ -825,7 +980,11 @@ def applications_page(request: Request) -> HTMLResponse:
                     "status": "Sahiplendirildi",
                 }
             )
-    incoming = [a for a in applications if a.get("owner") == user]
+    incoming = [
+        a
+        for a in applications
+        if a.get("owner") == user and a.get("status") in ("Beklemede", "Onaylandı")
+    ]
     return templates.TemplateResponse(
         request,
         "applications.html",
@@ -907,6 +1066,10 @@ def chat_page(request: Request, app_id: int) -> HTMLResponse:
             "SELECT sender, text, created_at FROM messages WHERE app_id = ? ORDER BY id",
             (app_id,),
         ).fetchall()
+        row_closed = conn.execute(
+            "SELECT chat_closed FROM applications WHERE id = ?", (app_id,)
+        ).fetchone()
+    chat_closed = bool(app_item.get("chat_closed")) or (bool(row_closed["chat_closed"]) if row_closed else False)
     return templates.TemplateResponse(
         request,
         "chat.html",
@@ -916,6 +1079,7 @@ def chat_page(request: Request, app_id: int) -> HTMLResponse:
             "user": user,
             "avatar": avatar,
             "app": app_item,
+            "chat_closed": chat_closed,
             "messages": [dict(r) for r in rows],
         },
     )
@@ -926,11 +1090,33 @@ def send_chat(request: Request, app_id: int, text: str = Form(...)) -> RedirectR
     user, _, _ = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+    app_item = next((a for a in applications if a["id"] == app_id), None)
+    if app_item and app_item.get("chat_closed"):
+        return RedirectResponse(url=f"/applications/{app_id}/chat", status_code=303)
     with get_conn() as conn:
+        row_closed = conn.execute(
+            "SELECT chat_closed FROM applications WHERE id = ?", (app_id,)
+        ).fetchone()
+        if row_closed and row_closed["chat_closed"]:
+            return RedirectResponse(url=f"/applications/{app_id}/chat", status_code=303)
         conn.execute(
             "INSERT INTO messages (app_id, sender, text, created_at) VALUES (?, ?, ?, ?)",
             (app_id, user, text.strip(), datetime.now().strftime("%H:%M")),
         )
+        conn.commit()
+    return RedirectResponse(url=f"/applications/{app_id}/chat", status_code=303)
+
+
+@app.post("/applications/{app_id}/close-chat")
+def close_chat(request: Request, app_id: int) -> RedirectResponse:
+    user, _, _ = get_current_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+    app_item = next((a for a in applications if a["id"] == app_id), None)
+    if app_item:
+        app_item["chat_closed"] = True
+    with get_conn() as conn:
+        conn.execute("UPDATE applications SET chat_closed = 1 WHERE id = ?", (app_id,))
         conn.commit()
     return RedirectResponse(url=f"/applications/{app_id}/chat", status_code=303)
 
@@ -1054,6 +1240,20 @@ def login_submit(
     request: Request, email: str = Form(...), password: str = Form(...)
 ) -> HTMLResponse:
     key = email.strip().lower()
+    if len(password) < 6:
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "title": "Kayıt Ol",
+                "active": "",
+                "user": None,
+                "presets": PRESET_AVATARS,
+                "cities": CITIES,
+                "error": "Şifre en az 6 karakter olmalıdır.",
+            },
+            status_code=400,
+        )
     with get_conn() as conn:
         row = conn.execute("SELECT password FROM users WHERE email = ?", (key,)).fetchone()
     if not row or str(row["password"]) != password:
@@ -1086,6 +1286,173 @@ def register_page(request: Request) -> HTMLResponse:
     )
 
 
+reset_codes: dict[str, str] = {}
+
+
+@app.get("/forgot-password", response_class=HTMLResponse)
+def forgot_password_page(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "forgot_password.html",
+        {"title": "Şifremi Unuttum", "active": "", "user": None, "step": "email"},
+    )
+
+
+@app.post("/forgot-password", response_class=HTMLResponse)
+def forgot_password_submit(request: Request, email: str = Form(...)) -> HTMLResponse:
+    key = email.strip().lower()
+    with get_conn() as conn:
+        exists = conn.execute("SELECT 1 FROM users WHERE email = ?", (key,)).fetchone()
+    if not exists:
+        return templates.TemplateResponse(
+            request,
+            "forgot_password.html",
+            {
+                "title": "Şifremi Unuttum",
+                "active": "",
+                "user": None,
+                "step": "email",
+                "error": "Bu e-posta adresiyle kayıtlı hesap bulunamadı.",
+            },
+            status_code=404,
+        )
+    code = f"{100000 + secrets.randbelow(900000)}"
+    reset_codes[key] = {
+        "code": code,
+        "expires": datetime.now() + timedelta(minutes=10),
+        "attempts": 0,
+    }
+    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    smtp_user = os.getenv("SMTP_USER") or os.getenv("SMTP_EMAIL", "")
+    smtp_from = os.getenv("SMTP_FROM") or os.getenv("SMTP_EMAIL", "")
+    smtp_password = os.getenv("SMTP_PASSWORD", "")
+    resend_key = os.getenv("RESEND_API_KEY", "")
+    if smtp_user and smtp_password:
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = "PetMatch Şifre Sıfırlama Kodu"
+            msg["From"] = smtp_from or smtp_user
+            msg["To"] = key
+            msg.set_content(f"PetMatch şifre sıfırlama kodunuz: {code}")
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as srv:
+                srv.starttls()
+                srv.login(smtp_user, smtp_password)
+                srv.send_message(msg)
+        except (smtplib.SMTPException, OSError) as exc:
+            print(f"SMTP error: {exc}")
+    elif resend_key:
+        try:
+            payload = json.dumps(
+                {
+                    "from": "PetMatch <onboarding@resend.dev>",
+                    "to": [key],
+                    "subject": "PetMatch Şifre Sıfırlama Kodu",
+                    "text": f"PetMatch şifre sıfırlama kodunuz: {code}",
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=payload,
+                headers={
+                    "Authorization": f"Bearer {resend_key}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "PetMatch/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                resp.read()
+        except (urllib.error.URLError, OSError) as exc:
+            print(f"Resend error: {exc}")
+    return templates.TemplateResponse(
+        request,
+        "forgot_password.html",
+        {
+            "title": "Şifremi Unuttum",
+            "active": "",
+            "user": None,
+            "step": "verify",
+            "email": key,
+            "info": "Doğrulama kodu e-posta adresinize gönderildi.",
+        },
+    )
+
+
+@app.post("/reset-password", response_class=HTMLResponse)
+def reset_password_submit(
+    request: Request,
+    email: str = Form(...),
+    code: str = Form(...),
+    new_password: str = Form(...),
+) -> HTMLResponse:
+    key = email.strip().lower()
+    clean_code = "".join(ch for ch in code if ch.isdigit())
+    entry = reset_codes.get(key)
+    if not entry or datetime.now() > entry["expires"]:
+        reset_codes.pop(key, None)
+        return templates.TemplateResponse(
+            request,
+            "forgot_password.html",
+            {
+                "title": "Şifremi Unuttum",
+                "active": "",
+                "user": None,
+                "step": "email",
+                "error": "Doğrulama kodunun süresi dolmuş. Lütfen yeni kod isteyin.",
+            },
+            status_code=400,
+        )
+    if entry["attempts"] >= 5:
+        reset_codes.pop(key, None)
+        return templates.TemplateResponse(
+            request,
+            "forgot_password.html",
+            {
+                "title": "Şifremi Unuttum",
+                "active": "",
+                "user": None,
+                "step": "email",
+                "error": "Çok fazla hatalı deneme. Lütfen yeni kod isteyin.",
+            },
+            status_code=429,
+        )
+    if entry["code"] != clean_code:
+        entry["attempts"] += 1
+        return templates.TemplateResponse(
+            request,
+            "forgot_password.html",
+            {
+                "title": "Şifremi Unuttum",
+                "active": "",
+                "user": None,
+                "step": "verify",
+                "email": key,
+                "error": "Doğrulama kodu hatalı.",
+            },
+            status_code=400,
+        )
+    if len(new_password) < 6:
+        return templates.TemplateResponse(
+            request,
+            "forgot_password.html",
+            {
+                "title": "Şifremi Unuttum",
+                "active": "",
+                "user": None,
+                "step": "verify",
+                "email": key,
+                "error": "Yeni şifre en az 6 karakter olmalıdır.",
+            },
+            status_code=400,
+        )
+    with get_conn() as conn:
+        conn.execute("UPDATE users SET password = ? WHERE email = ?", (new_password, key))
+        conn.commit()
+    reset_codes.pop(key, None)
+    return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+
+
 @app.post("/register", response_class=HTMLResponse)
 def register_submit(
     request: Request,
@@ -1096,6 +1463,20 @@ def register_submit(
     avatar_choice: str = Form(""),
 ) -> HTMLResponse:
     key = email.strip().lower()
+    if len(password) < 6:
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "title": "Kayıt Ol",
+                "active": "",
+                "user": None,
+                "presets": PRESET_AVATARS,
+                "cities": CITIES,
+                "error": "Şifre en az 6 karakter olmalıdır.",
+            },
+            status_code=400,
+        )
     with get_conn() as conn:
         exists = conn.execute("SELECT 1 FROM users WHERE email = ?", (key,)).fetchone()
     if exists:

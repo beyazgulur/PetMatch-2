@@ -85,14 +85,14 @@ def test_auth_flow() -> None:
     test_email = f"test_{uuid.uuid4().hex[:6]}@petmatch.com"
     reg = client.post(
         "/register",
-        data={"full_name": "Ali", "email": test_email, "city": "İstanbul", "password": "123"},
+        data={"full_name": "Ali", "email": test_email, "city": "İstanbul", "password": "123456"},
         follow_redirects=False,
     )
     assert reg.status_code == 303
 
     login = client.post(
         "/login",
-        data={"email": test_email, "password": "123"},
+        data={"email": test_email, "password": "123456"},
         follow_redirects=False,
     )
     assert login.status_code == 303
