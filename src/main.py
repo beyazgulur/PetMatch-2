@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import json
 import os
@@ -625,24 +625,24 @@ PLANTS = [
 PRESET_AVATARS = [f"/static/images/avatars/avatar-{i}.jpg" for i in range(1, 7)]
 
 users: dict[str, dict[str, object]] = {
-    "lupi@petmatch.com": {"full_name": "Lupi", "password": "123", "days": 10, "city": "İstanbul", "avatar": PRESET_AVATARS[0]},
-    "lucy@petmatch.com": {"full_name": "Lucy Green", "password": "123", "days": 10, "city": "İstanbul", "avatar": "/static/images/avatars/member-1.jpg"},
-    "daniel@petmatch.com": {"full_name": "Daniel Horstel", "password": "123", "days": 14, "city": "İzmir", "avatar": "/static/images/avatars/member-2.jpg"},
-    "hasan@petmatch.com": {"full_name": "Hasan Güzeloğlu", "password": "123", "days": 28, "city": "Ankara", "avatar": "/static/images/avatars/member-3.jpg"},
-    "melda@petmatch.com": {"full_name": "Melda Güz", "password": "123", "days": 3, "city": "Eskişehir", "avatar": "/static/images/avatars/member-4.jpg"},
-    "selim@petmatch.com": {"full_name": "Selim Akkaya", "password": "123", "days": 18, "city": "Malatya", "avatar": "/static/images/avatars/member-5.jpg"},
-    "osman@petmatch.com": {"full_name": "Osman Batmaz", "password": "123", "days": 7, "city": "Sinop", "avatar": "/static/images/avatars/member-6.jpg"},
-    "aleksandr@petmatch.com": {"full_name": "Aleksandr Kuznetsov", "password": "123", "days": 2, "city": "Rize", "avatar": "/static/images/avatars/member-7.jpg"},
-    "sevval@petmatch.com": {"full_name": "Şevval Aksoy", "password": "123", "days": 3, "city": "Samsun", "avatar": "/static/images/avatars/member-8.jpg"},
-    "yigitali@petmatch.com": {"full_name": "Yiğit Ali Güngörmez", "password": "123", "days": 1, "city": "Ardahan", "avatar": "/static/images/avatars/member-9.jpg"},
-    "melike@petmatch.com": {"full_name": "Melike Sönmez", "password": "123", "days": 35, "city": "Kayseri", "avatar": "/static/images/avatars/member-10.jpg"},
-    "ada@petmatch.com": {"full_name": "Ada Kaymaz", "password": "123", "days": 15, "city": "Aydın", "avatar": "/static/images/avatars/member-11.jpg"},
-    "semih@petmatch.com": {"full_name": "Semih Şanlıkılıç", "password": "123", "days": 5, "city": "İstanbul", "avatar": "/static/images/avatars/member-12.jpg"},
-    "selma@petmatch.com": {"full_name": "Selma Hür", "password": "123", "days": 7, "city": "İzmir", "avatar": "/static/images/avatars/member-13.jpg"},
-    "lale@petmatch.com": {"full_name": "Lale Kal", "password": "123", "days": 2, "city": "Eskişehir", "avatar": "/static/images/avatars/member-14.jpg"},
-    "poyraz@petmatch.com": {"full_name": "Poyraz Serttaş", "password": "123", "days": 7, "city": "Aydın", "avatar": "/static/images/avatars/member-15.jpg"},
-    "deniz@petmatch.com": {"full_name": "Deniz Işıldak", "password": "123", "days": 3, "city": "Sinop", "avatar": "/static/images/avatars/member-16.jpg"},
-    "toprak@petmatch.com": {"full_name": "Toprak Yaş", "password": "123", "days": 2, "city": "Samsun", "avatar": "/static/images/avatars/member-17.jpg"},
+    "lupi@petmatch.com": {"full_name": "Lupi", "password": "123456", "days": 10, "city": "İstanbul", "avatar": PRESET_AVATARS[0]},
+    "lucy@petmatch.com": {"full_name": "Lucy Green", "password": "123456", "days": 10, "city": "İstanbul", "avatar": "/static/images/avatars/member-1.jpg"},
+    "daniel@petmatch.com": {"full_name": "Daniel Horstel", "password": "123456", "days": 14, "city": "İzmir", "avatar": "/static/images/avatars/member-2.jpg"},
+    "hasan@petmatch.com": {"full_name": "Hasan Güzeloğlu", "password": "123456", "days": 28, "city": "Ankara", "avatar": "/static/images/avatars/member-3.jpg"},
+    "melda@petmatch.com": {"full_name": "Melda Güz", "password": "123456", "days": 3, "city": "Eskişehir", "avatar": "/static/images/avatars/member-4.jpg"},
+    "selim@petmatch.com": {"full_name": "Selim Akkaya", "password": "123456", "days": 18, "city": "Malatya", "avatar": "/static/images/avatars/member-5.jpg"},
+    "osman@petmatch.com": {"full_name": "Osman Batmaz", "password": "123456", "days": 7, "city": "Sinop", "avatar": "/static/images/avatars/member-6.jpg"},
+    "aleksandr@petmatch.com": {"full_name": "Aleksandr Kuznetsov", "password": "123456", "days": 2, "city": "Rize", "avatar": "/static/images/avatars/member-7.jpg"},
+    "sevval@petmatch.com": {"full_name": "Şevval Aksoy", "password": "123456", "days": 3, "city": "Samsun", "avatar": "/static/images/avatars/member-8.jpg"},
+    "yigitali@petmatch.com": {"full_name": "Yiğit Ali Güngörmez", "password": "123456", "days": 1, "city": "Ardahan", "avatar": "/static/images/avatars/member-9.jpg"},
+    "melike@petmatch.com": {"full_name": "Melike Sönmez", "password": "123456", "days": 35, "city": "Kayseri", "avatar": "/static/images/avatars/member-10.jpg"},
+    "ada@petmatch.com": {"full_name": "Ada Kaymaz", "password": "123456", "days": 15, "city": "Aydın", "avatar": "/static/images/avatars/member-11.jpg"},
+    "semih@petmatch.com": {"full_name": "Semih Şanlıkılıç", "password": "123456", "days": 5, "city": "İstanbul", "avatar": "/static/images/avatars/member-12.jpg"},
+    "selma@petmatch.com": {"full_name": "Selma Hür", "password": "123456", "days": 7, "city": "İzmir", "avatar": "/static/images/avatars/member-13.jpg"},
+    "lale@petmatch.com": {"full_name": "Lale Kal", "password": "123456", "days": 2, "city": "Eskişehir", "avatar": "/static/images/avatars/member-14.jpg"},
+    "poyraz@petmatch.com": {"full_name": "Poyraz Serttaş", "password": "123456", "days": 7, "city": "Aydın", "avatar": "/static/images/avatars/member-15.jpg"},
+    "deniz@petmatch.com": {"full_name": "Deniz Işıldak", "password": "123456", "days": 3, "city": "Sinop", "avatar": "/static/images/avatars/member-16.jpg"},
+    "toprak@petmatch.com": {"full_name": "Toprak Yaş", "password": "123456", "days": 2, "city": "Samsun", "avatar": "/static/images/avatars/member-17.jpg"},
 }
 
 
