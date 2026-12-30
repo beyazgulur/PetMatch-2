@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container page" style="max-width: 520px; margin: 48px auto;">
+    <div class="card" style="padding: 2rem; text-align: center;">
+        <h1 class="page-title" style="color: #991b1b; margin-bottom: 0.8rem;">{{ heading }}</h1>
+        <p style="color: #231f1a; font-size: 1rem; line-height: 1.5; margin-bottom: 1.5rem;">{{ message }}</p>
+        <a href="/logout" class="btn" style="display: inline-block; background: #1b4332; color: #fff; padding: 0.65rem 1.6rem; border-radius: 8px; text-decoration: none;">Tamam</a>
+    </div>
+</div>
+{% endblock %}

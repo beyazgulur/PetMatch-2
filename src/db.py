@@ -27,7 +27,8 @@ def init_db() -> None:
                 tank_light INTEGER NOT NULL DEFAULT 0,
                 tank_decor TEXT NOT NULL DEFAULT '',
                 warnings INTEGER NOT NULL DEFAULT 0,
-                banned INTEGER NOT NULL DEFAULT 0
+                banned INTEGER NOT NULL DEFAULT 0,
+                under_review INTEGER NOT NULL DEFAULT 0
             )
             """
         )
@@ -74,11 +75,23 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_email TEXT NOT NULL,
+                message TEXT NOT NULL,
+                is_read INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         for col, ddl in [
             ("tank_light", "INTEGER NOT NULL DEFAULT 0"),
             ("tank_decor", "TEXT NOT NULL DEFAULT ''"),
             ("warnings", "INTEGER NOT NULL DEFAULT 0"),
             ("banned", "INTEGER NOT NULL DEFAULT 0"),
+            ("under_review", "INTEGER NOT NULL DEFAULT 0"),
         ]:
             try:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")

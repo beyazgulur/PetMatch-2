@@ -20,6 +20,18 @@
                 <span class="brand-text">Pet<span class="brand-accent">Match</span></span>
             </a>
 
+            {% if user %}
+            <div class="notif-wrap" style="position: relative; display: inline-flex; align-items: center; margin-right: 6px;">
+                <button type="button" id="notifBtn" aria-label="Bildirimler" style="background: transparent; border: 1px solid #d6c8b4; border-radius: 999px; padding: 4px 10px; cursor: pointer; font-size: 0.95rem; position: relative;">
+                    🔔 <span id="notifBadge" style="display: none; background: #991b1b; color: #fff; border-radius: 999px; font-size: 0.7rem; padding: 1px 5px; margin-left: 2px;">0</span>
+                </button>
+                <div id="notifPanel" style="display: none; position: absolute; right: 0; top: 115%; width: 280px; max-height: 300px; overflow-y: auto; background: #fff; border: 1px solid #d6c8b4; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); padding: 0.75rem; z-index: 999;">
+                    <div style="font-weight: 700; font-size: 0.88rem; margin-bottom: 0.5rem; color: #1b4332;">Bildirimler</div>
+                    <div id="notifList" style="font-size: 0.82rem; color: #4a3f35;">Bildirim bulunmuyor.</div>
+                </div>
+            </div>
+            {% endif %}
+
             <button class="nav-toggle" id="navToggle" type="button" aria-label="Menü">
                 <span class="nav-toggle-bars"><span></span><span></span><span></span></span>
                 <span class="nav-toggle-text">Menü</span>
@@ -67,5 +79,47 @@
     </footer>
 
     <script src="/static/js/script.js"></script>
+    {% if user %}
+    <script>
+    (function() {
+        const btn = document.getElementById("notifBtn");
+        const panel = document.getElementById("notifPanel");
+        const badge = document.getElementById("notifBadge");
+        const list = document.getElementById("notifList");
+        if (!btn || !panel) return;
+        async function loadNotifs() {
+            try {
+                const res = await fetch("/api/notifications");
+                const data = await res.json();
+                if (data.unread > 0) {
+                    badge.textContent = data.unread;
+                    badge.style.display = "inline-block";
+                } else {
+                    badge.style.display = "none";
+                }
+                if (data.items && data.items.length > 0) {
+                    list.innerHTML = data.items.map(i =>
+                        `<div style="padding: 6px 0; border-bottom: 1px solid #efe7da;">
+                            <div>${i.message}</div>
+                            <div style="font-size: 0.72rem; color: #8c7b6b; margin-top: 2px;">${i.created_at}</div>
+                        </div>`
+                    ).join("");
+                } else {
+                    list.textContent = "Bildirim bulunmuyor.";
+                }
+            } catch (e) {}
+        }
+        btn.addEventListener("click", async () => {
+            const open = panel.style.display === "block";
+            panel.style.display = open ? "none" : "block";
+            if (!open) {
+                await fetch("/api/notifications/read", { method: "POST" });
+                badge.style.display = "none";
+            }
+        });
+        loadNotifs();
+    })();
+    </script>
+    {% endif %}
 </body>
 </html>

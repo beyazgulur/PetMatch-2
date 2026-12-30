@@ -155,12 +155,28 @@ def test_reports_admin_only_and_moderation_flow():
         status = conn.execute("SELECT status FROM reports WHERE id = ?", (report_id,)).fetchone()["status"]
         assert status == "Uyarı Verildi"
 
-    # 3rd warning -> auto-escalates to support team
+    # 3rd warning -> auto-escalates to under_review and blocks login
     r3 = client.post(f"/reports/{report_id}/warn", cookies=admin_cookies, follow_redirects=False)
     assert r3.status_code == 303
     with get_conn() as conn:
         status = conn.execute("SELECT status FROM reports WHERE id = ?", (report_id,)).fetchone()["status"]
-        assert "Destek Ekibine İletildi" in status
+        assert "İncelemeye Alındı" in status
+    review_login = client.post(
+        "/login",
+        data={"email": "baduser@petmatch.com", "password": "123456"},
+        follow_redirects=False,
+    )
+    assert review_login.status_code == 403
+
+    # Admin marks review complete -> user can log in again
+    r_rev = client.post(f"/reports/{report_id}/review-complete", cookies=admin_cookies, follow_redirects=False)
+    assert r_rev.status_code == 303
+    ok_login = client.post(
+        "/login",
+        data={"email": "baduser@petmatch.com", "password": "123456"},
+        follow_redirects=False,
+    )
+    assert ok_login.status_code == 303
 
     # Direct escalate
     r_esc = client.post(f"/reports/{report_id}/escalate", cookies=admin_cookies, follow_redirects=False)

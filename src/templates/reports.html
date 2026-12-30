@@ -36,6 +36,9 @@
                         {% if r.banned %}
                             <span style="margin-left: 0.3rem; font-size: 0.8rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: #fee2e2; color: #991b1b;">Banlı</span>
                         {% endif %}
+                        {% if r.under_review %}
+                            <span style="margin-left: 0.3rem; font-size: 0.8rem; padding: 0.15rem 0.5rem; border-radius: 999px; background: #dbeafe; color: #1e40af;">İncelemede</span>
+                        {% endif %}
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.6rem;">
                         <span style="font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: #f3efe8; color: #4a3f35;">{{ r.status }}</span>
@@ -58,6 +61,11 @@
                     <form method="post" action="/reports/{{ r.id }}/ban">
                         <button type="submit" style="background: #991b1b; color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer;">Hesabı Banla</button>
                     </form>
+                    {% if r.under_review %}
+                    <form method="post" action="/reports/{{ r.id }}/review-complete">
+                        <button type="submit" style="background: #15803d; color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 8px; cursor: pointer;">İnceleme Bitti / Hesabı Aç</button>
+                    </form>
+                    {% endif %}
                 </div>
             </article>
             {% endfor %}

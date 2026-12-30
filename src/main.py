@@ -1211,13 +1211,12 @@ def close_chat(request: Request, app_id: int) -> RedirectResponse:
     user, _, _ = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
-    app_item = next((a for a in applications if a["id"] == app_id), None)
-    if app_item:
-        app_item["chat_closed"] = True
+    applications[:] = [a for a in applications if a["id"] != app_id]
     with get_conn() as conn:
-        conn.execute("UPDATE applications SET chat_closed = 1 WHERE id = ?", (app_id,))
+        conn.execute("DELETE FROM messages WHERE app_id = ?", (app_id,))
+        conn.execute("DELETE FROM applications WHERE id = ?", (app_id,))
         conn.commit()
-    return RedirectResponse(url=f"/applications/{app_id}/chat", status_code=303)
+    return RedirectResponse(url="/applications", status_code=303)
 
 
 # Başvuru İptal
@@ -1339,7 +1338,9 @@ def login_submit(
             status_code=400,
         )
     with get_conn() as conn:
-        row = conn.execute("SELECT password, banned FROM users WHERE email = ?", (key,)).fetchone()
+        row = conn.execute(
+            "SELECT password, banned, under_review FROM users WHERE email = ?", (key,)
+        ).fetchone()
     if not row or not verify_password(password, str(row["password"])):
         return templates.TemplateResponse(
             request,
@@ -1350,12 +1351,26 @@ def login_submit(
     if int(row["banned"]):
         return templates.TemplateResponse(
             request,
-            "login.html",
+            "blocked.html",
             {
-                "title": "Giriş Yap",
+                "title": "Hesap Banlandı",
                 "active": "",
                 "user": None,
-                "error": "Hesabınız yönetici tarafından banlanmıştır.",
+                "heading": "Hesabınız Banlandı",
+                "message": "Hesabınız yönetici tarafından banlanmıştır. Bu süre boyunca giriş yapamazsınız.",
+            },
+            status_code=403,
+        )
+    if int(row["under_review"]):
+        return templates.TemplateResponse(
+            request,
+            "blocked.html",
+            {
+                "title": "Hesap İncelemede",
+                "active": "",
+                "user": None,
+                "heading": "Hesabınız İncelemeye Alındı",
+                "message": "Hesabınız 3 uyarı aldığı için incelemeye alınmıştır. Yönetici incelemesi tamamlanana kadar giriş yapamazsınız.",
             },
             status_code=403,
         )
@@ -1756,7 +1771,8 @@ def reports_page(request: Request) -> HTMLResponse:
             """
             SELECT r.id, r.reporter, r.reported, r.reason, r.image, r.created_at, r.status,
                    COALESCE(u.email, '') AS reported_email,
-                   COALESCE(u.warnings, 0) AS warnings, COALESCE(u.banned, 0) AS banned
+                   COALESCE(u.warnings, 0) AS warnings, COALESCE(u.banned, 0) AS banned,
+                   COALESCE(u.under_review, 0) AS under_review
             FROM reports r
             LEFT JOIN users u ON u.full_name = r.reported OR u.email = r.reported
             ORDER BY r.id DESC
@@ -1779,25 +1795,85 @@ def reports_page(request: Request) -> HTMLResponse:
 def warn_reported_user(request: Request, report_id: int) -> RedirectResponse:
     _require_admin(request)
     with get_conn() as conn:
-        rep = conn.execute("SELECT reported FROM reports WHERE id = ?", (report_id,)).fetchone()
+        rep = conn.execute("SELECT reported, reason FROM reports WHERE id = ?", (report_id,)).fetchone()
         if not rep:
             raise HTTPException(status_code=404, detail="Rapor bulunamadı")
         reported = str(rep["reported"])
+        reason = str(rep["reason"])
         conn.execute(
             "UPDATE users SET warnings = warnings + 1 WHERE full_name = ? OR email = ?",
             (reported, reported),
         )
         u = conn.execute(
-            "SELECT warnings FROM users WHERE full_name = ? OR email = ?",
+            "SELECT email, warnings FROM users WHERE full_name = ? OR email = ?",
             (reported, reported),
         ).fetchone()
         new_warnings = int(u["warnings"]) if u else 1
-        new_status = (
-            "Destek Ekibine İletildi (3 Uyarı)" if new_warnings >= 3 else "Uyarı Verildi"
-        )
+        if u:
+            conn.execute(
+                "INSERT INTO notifications (user_email, message, created_at) VALUES (?, ?, ?)",
+                (
+                    str(u["email"]),
+                    f"Yöneticiden uyarı aldınız ({new_warnings}/3). Sebep: {reason}",
+                    datetime.now().strftime("%d.%m.%Y %H:%M"),
+                ),
+            )
+        if new_warnings >= 3:
+            conn.execute(
+                "UPDATE users SET under_review = 1 WHERE full_name = ? OR email = ?",
+                (reported, reported),
+            )
+            new_status = "İncelemeye Alındı (3 Uyarı)"
+        else:
+            new_status = "Uyarı Verildi"
         conn.execute("UPDATE reports SET status = ? WHERE id = ?", (new_status, report_id))
         conn.commit()
     return RedirectResponse(url="/reports", status_code=303)
+
+
+@app.post("/reports/{report_id}/review-complete")
+def complete_user_review(request: Request, report_id: int) -> RedirectResponse:
+    _require_admin(request)
+    with get_conn() as conn:
+        rep = conn.execute("SELECT reported FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Rapor bulunamadı")
+        reported = str(rep["reported"])
+        conn.execute(
+            "UPDATE users SET under_review = 0, warnings = 0 WHERE full_name = ? OR email = ?",
+            (reported, reported),
+        )
+        conn.execute(
+            "UPDATE reports SET status = 'İnceleme Tamamlandı' WHERE id = ?",
+            (report_id,),
+        )
+        conn.commit()
+    return RedirectResponse(url="/reports", status_code=303)
+
+
+@app.get("/api/notifications")
+def get_notifications(request: Request) -> dict[str, object]:
+    email = get_current_email(request)
+    if not email:
+        return {"items": [], "unread": 0}
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT id, message, is_read, created_at FROM notifications WHERE user_email = ? ORDER BY id DESC LIMIT 10",
+            (email,),
+        ).fetchall()
+    items = [dict(r) for r in rows]
+    unread = sum(1 for i in items if not i["is_read"])
+    return {"items": items, "unread": unread}
+
+
+@app.post("/api/notifications/read")
+def mark_notifications_read(request: Request) -> dict[str, bool]:
+    email = get_current_email(request)
+    if email:
+        with get_conn() as conn:
+            conn.execute("UPDATE notifications SET is_read = 1 WHERE user_email = ?", (email,))
+            conn.commit()
+    return {"ok": True}
 
 
 @app.post("/reports/{report_id}/escalate")
