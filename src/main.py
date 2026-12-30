@@ -1938,6 +1938,37 @@ def admin_ban_user(request: Request, target: str = Form(...)) -> RedirectRespons
     return RedirectResponse(url="/reports", status_code=303)
 
 
+@app.post("/reports/{report_id}/unban")
+def unban_from_report(request: Request, report_id: int) -> RedirectResponse:
+    _require_admin(request)
+    with get_conn() as conn:
+        rep = conn.execute("SELECT reported FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Rapor bulunamadı")
+        reported = str(rep["reported"])
+        conn.execute(
+            "UPDATE users SET banned = 0, under_review = 0, warnings = 0 WHERE full_name = ? OR email = ?",
+            (reported, reported),
+        )
+        conn.execute("UPDATE reports SET status = 'Ban Kaldırıldı' WHERE id = ?", (report_id,))
+        conn.commit()
+    return RedirectResponse(url="/reports?msg=Kullan%C4%B1c%C4%B1+ban%C4%B1+kald%C4%B1r%C4%B1ld%C4%B1", status_code=303)
+
+
+@app.post("/admin/unban")
+def admin_unban_user(request: Request, target: str = Form(...)) -> RedirectResponse:
+    _require_admin(request)
+    t = target.strip()
+    if t:
+        with get_conn() as conn:
+            conn.execute(
+                "UPDATE users SET banned = 0, under_review = 0, warnings = 0 WHERE full_name = ? OR email = ?",
+                (t, t.lower()),
+            )
+            conn.commit()
+    return RedirectResponse(url="/reports?msg=Kullan%C4%B1c%C4%B1+ban%C4%B1+kald%C4%B1r%C4%B1ld%C4%B1", status_code=303)
+
+
 @app.post("/reports")
 async def create_report(
     request: Request,
