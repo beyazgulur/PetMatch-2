@@ -55,7 +55,7 @@
 const canvas = document.getElementById("tank");
 const ctx = canvas.getContext("2d");
 const isLoggedIn = {{ 'true' if user else 'false' }};
-const fishCount = isLoggedIn ? Math.max(1, Number("{{ fish_count }}")) : 0;
+const fishCount = isLoggedIn ? Number("{{ fish_count }}") : 0;
 
 const LIGHT_OPTIONS = ["Boş Bırak", "Gün Işığı LED", "Gün Batımı LED", "Mavi LED"];
 const DECOR_TYPES = {
@@ -423,7 +423,6 @@ function draw() {
         ctx.restore();
       }
     }
-  }
 
   for (let i = crabFoods.length - 1; i >= 0; i--) {
     const cf = crabFoods[i];
@@ -436,8 +435,7 @@ function draw() {
     ctx.fill();
   }
 
-  if (isLoggedIn) {
-    crab.frame += 1;
+  crab.frame += 1;
     let crabGoingForFood = false;
     if (crabFoods.length > 0) {
       crabGoingForFood = true;
@@ -474,7 +472,6 @@ function draw() {
       ctx.drawImage(cSprite, -30, -24, 60, 48);
       ctx.restore();
     }
-  }
 
   requestAnimationFrame(draw);
 }
