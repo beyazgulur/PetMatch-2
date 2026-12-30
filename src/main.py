@@ -582,6 +582,9 @@ def get_pets(
     return result
 
 
+next_app_id = 1
+
+
 def _owner_email_for_pet(pet: Pet) -> str:
     if pet.owner_email:
         return pet.owner_email
@@ -996,9 +999,12 @@ def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> Redir
         if pet.id == pet_id:
             if pet.owner == user:
                 return RedirectResponse(url=f"/animals/{pet_id}", status_code=303)
+            global next_app_id
+            app_id = next_app_id
+            next_app_id += 1
             applications.append(
                 {
-                    "id": len(applications) + 1,
+                    "id": app_id,
                     "pet_id": pet.id,
                     "pet_name": pet.name,
                     "species": pet.species,
@@ -1023,10 +1029,11 @@ def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> Redir
 @app.get("/applications", response_class=HTMLResponse)
 def applications_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
-    pending = [a for a in applications if a.get("applicant") == user and a["status"] == "Beklemede"]
-    approved = [a for a in applications if a.get("applicant") == user and a["status"] == "Onaylandı"]
-    rejected = [a for a in applications if a.get("applicant") == user and a["status"] == "Reddedildi"]
-    adopted = [a for a in applications if a.get("applicant") == user and a["status"] == "Sahiplendirildi"]
+    email = get_current_email(request) or ""
+    pending = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Beklemede"]
+    approved = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Onaylandı"]
+    rejected = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Reddedildi"]
+    adopted = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Sahiplendirildi"]
     for p in pets:
         if (
             p.matched
@@ -1050,10 +1057,11 @@ def applications_page(request: Request) -> HTMLResponse:
                     "status": "Sahiplendirildi",
                 }
             )
+    email = get_current_email(request) or ""
     incoming = [
         a
         for a in applications
-        if a.get("owner") == user and a.get("status") in ("Beklemede", "Onaylandı")
+        if a.get("owner_email") == email and a.get("status") in ("Beklemede", "Onaylandı")
     ]
     return templates.TemplateResponse(
         request,
@@ -1127,11 +1135,12 @@ def chat_list_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
     if not user:
         return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+    email = get_current_email(request) or ""
     chats = [
         a
         for a in applications
         if a["status"] in ("Onaylandı", "Sahiplendirildi")
-        and (a.get("applicant") == user or a.get("owner") == user)
+        and (a.get("applicant_email") == email or a.get("owner_email") == email)
     ]
     return templates.TemplateResponse(
         request,
