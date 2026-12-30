@@ -1404,7 +1404,7 @@ def forgot_password_submit(request: Request, email: str = Form(...)) -> HTMLResp
         reset_codes[key] = {
             "code": code,
             "created_at": now,
-            "expires": now + timedelta(minutes=10),
+            "expires": now + timedelta(seconds=160),
             "attempts": 0,
         }
         smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
@@ -1449,6 +1449,7 @@ def forgot_password_submit(request: Request, email: str = Form(...)) -> HTMLResp
             "user": None,
             "step": "verify",
             "email": key,
+            "countdown": 160,
             "info": "Eğer bu e-posta sistemimizde kayıtlıysa doğrulama kodu gönderildi.",
         },
     )
