@@ -1339,13 +1339,25 @@ def login_submit(
             status_code=400,
         )
     with get_conn() as conn:
-        row = conn.execute("SELECT password FROM users WHERE email = ?", (key,)).fetchone()
+        row = conn.execute("SELECT password, banned FROM users WHERE email = ?", (key,)).fetchone()
     if not row or not verify_password(password, str(row["password"])):
         return templates.TemplateResponse(
             request,
             "login.html",
             {"title": "Giriş Yap", "active": "", "user": None, "error": "E-posta veya şifre hatalı."},
             status_code=400,
+        )
+    if int(row["banned"]):
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {
+                "title": "Giriş Yap",
+                "active": "",
+                "user": None,
+                "error": "Hesabınız yönetici tarafından banlanmıştır.",
+            },
+            status_code=403,
         )
     resp = RedirectResponse(url="/", status_code=303)
     set_auth_cookie(resp, key, request)
@@ -1728,14 +1740,26 @@ def public_user_profile(request: Request, owner_name: str) -> HTMLResponse:
 
 
 # Raporlar (Sadece Admin: Lupi)
+def _require_admin(request: Request) -> str:
+    email = get_current_email(request)
+    if email != "lupi@petmatch.com":
+        raise HTTPException(status_code=403, detail="Yetkisiz erişim")
+    return email
+
+
 @app.get("/reports", response_class=HTMLResponse)
 def reports_page(request: Request) -> HTMLResponse:
     user, _, avatar = get_current_user(request)
-    if get_current_email(request) != "lupi@petmatch.com":
-        raise HTTPException(status_code=403, detail="Yetkisiz erişim")
+    _require_admin(request)
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT reporter, reported, reason, image, created_at FROM reports ORDER BY id DESC"
+            """
+            SELECT r.id, r.reporter, r.reported, r.reason, r.image, r.created_at, r.status,
+                   COALESCE(u.warnings, 0) AS warnings, COALESCE(u.banned, 0) AS banned
+            FROM reports r
+            LEFT JOIN users u ON u.full_name = r.reported OR u.email = r.reported
+            ORDER BY r.id DESC
+            """
         ).fetchall()
     return templates.TemplateResponse(
         request,
@@ -1748,6 +1772,77 @@ def reports_page(request: Request) -> HTMLResponse:
             "reports": [dict(r) for r in rows],
         },
     )
+
+
+@app.post("/reports/{report_id}/warn")
+def warn_reported_user(request: Request, report_id: int) -> RedirectResponse:
+    _require_admin(request)
+    with get_conn() as conn:
+        rep = conn.execute("SELECT reported FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Rapor bulunamadı")
+        reported = str(rep["reported"])
+        conn.execute(
+            "UPDATE users SET warnings = warnings + 1 WHERE full_name = ? OR email = ?",
+            (reported, reported),
+        )
+        u = conn.execute(
+            "SELECT warnings FROM users WHERE full_name = ? OR email = ?",
+            (reported, reported),
+        ).fetchone()
+        new_warnings = int(u["warnings"]) if u else 1
+        new_status = (
+            "Destek Ekibine İletildi (3 Uyarı)" if new_warnings >= 3 else "Uyarı Verildi"
+        )
+        conn.execute("UPDATE reports SET status = ? WHERE id = ?", (new_status, report_id))
+        conn.commit()
+    return RedirectResponse(url="/reports", status_code=303)
+
+
+@app.post("/reports/{report_id}/escalate")
+def escalate_report(request: Request, report_id: int) -> RedirectResponse:
+    _require_admin(request)
+    with get_conn() as conn:
+        rep = conn.execute("SELECT id FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Rapor bulunamadı")
+        conn.execute(
+            "UPDATE reports SET status = 'Destek Ekibine İletildi' WHERE id = ?",
+            (report_id,),
+        )
+        conn.commit()
+    return RedirectResponse(url="/reports", status_code=303)
+
+
+@app.post("/reports/{report_id}/ban")
+def ban_from_report(request: Request, report_id: int) -> RedirectResponse:
+    _require_admin(request)
+    with get_conn() as conn:
+        rep = conn.execute("SELECT reported FROM reports WHERE id = ?", (report_id,)).fetchone()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Rapor bulunamadı")
+        reported = str(rep["reported"])
+        conn.execute(
+            "UPDATE users SET banned = 1 WHERE (full_name = ? OR email = ?) AND email != 'lupi@petmatch.com'",
+            (reported, reported),
+        )
+        conn.execute("UPDATE reports SET status = 'Banlandı' WHERE id = ?", (report_id,))
+        conn.commit()
+    return RedirectResponse(url="/reports", status_code=303)
+
+
+@app.post("/admin/ban")
+def admin_ban_user(request: Request, target: str = Form(...)) -> RedirectResponse:
+    _require_admin(request)
+    t = target.strip()
+    if t:
+        with get_conn() as conn:
+            conn.execute(
+                "UPDATE users SET banned = 1 WHERE (full_name = ? OR email = ?) AND email != 'lupi@petmatch.com'",
+                (t, t.lower()),
+            )
+            conn.commit()
+    return RedirectResponse(url="/reports", status_code=303)
 
 
 @app.post("/reports")

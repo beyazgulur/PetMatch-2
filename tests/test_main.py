@@ -107,3 +107,71 @@ def test_animal_detail() -> None:
     res = client.get("/animals/1")
     assert res.status_code == 200
     assert "Kara Kedi" in res.text
+
+
+def test_reports_admin_only_and_moderation_flow():
+    from src.db import get_conn
+
+    # Normal user cannot access /reports
+    u_login = client.post(
+        "/login",
+        data={"email": "beyzagulurhan@gmail.com", "password": "=Rebel242 "},
+        follow_redirects=False,
+    )
+    res_user = client.get("/reports", cookies=u_login.cookies)
+    assert res_user.status_code == 403
+
+    # Create a report against a test user
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO users (email, full_name, password, avatar) VALUES (?, ?, ?, ?)",
+            ("baduser@petmatch.com", "Bad User", "123456", "/static/images/avatar-1.png"),
+        )
+        conn.execute("UPDATE users SET warnings = 0, banned = 0 WHERE email = ?", ("baduser@petmatch.com",))
+        cur = conn.execute(
+            "INSERT INTO reports (reporter, reported, reason, image, created_at) VALUES (?, ?, ?, ?, ?)",
+            ("Lupi", "Bad User", "Test şikayeti", "", "30.12.2026 18:00"),
+        )
+        report_id = cur.lastrowid
+        conn.commit()
+
+    a_login = client.post(
+        "/login",
+        data={"email": "lupi@petmatch.com", "password": "123456"},
+        follow_redirects=False,
+    )
+    admin_cookies = a_login.cookies
+
+    # Admin can view /reports
+    res_admin = client.get("/reports", cookies=admin_cookies)
+    assert res_admin.status_code == 200
+    assert "Bad User" in res_admin.text
+
+    # 1st and 2nd warnings -> 'Uyarı Verildi'
+    for _ in range(2):
+        r = client.post(f"/reports/{report_id}/warn", cookies=admin_cookies, follow_redirects=False)
+        assert r.status_code == 303
+    with get_conn() as conn:
+        status = conn.execute("SELECT status FROM reports WHERE id = ?", (report_id,)).fetchone()["status"]
+        assert status == "Uyarı Verildi"
+
+    # 3rd warning -> auto-escalates to support team
+    r3 = client.post(f"/reports/{report_id}/warn", cookies=admin_cookies, follow_redirects=False)
+    assert r3.status_code == 303
+    with get_conn() as conn:
+        status = conn.execute("SELECT status FROM reports WHERE id = ?", (report_id,)).fetchone()["status"]
+        assert "Destek Ekibine İletildi" in status
+
+    # Direct escalate
+    r_esc = client.post(f"/reports/{report_id}/escalate", cookies=admin_cookies, follow_redirects=False)
+    assert r_esc.status_code == 303
+
+    # Ban from report & verify login is blocked
+    r_ban = client.post(f"/reports/{report_id}/ban", cookies=admin_cookies, follow_redirects=False)
+    assert r_ban.status_code == 303
+    login_res = client.post(
+        "/login",
+        data={"email": "baduser@petmatch.com", "password": "123456"},
+        follow_redirects=False,
+    )
+    assert login_res.status_code == 403

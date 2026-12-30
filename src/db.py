@@ -25,7 +25,9 @@ def init_db() -> None:
                 city TEXT NOT NULL DEFAULT 'İstanbul',
                 avatar TEXT NOT NULL,
                 tank_light INTEGER NOT NULL DEFAULT 0,
-                tank_decor TEXT NOT NULL DEFAULT ''
+                tank_decor TEXT NOT NULL DEFAULT '',
+                warnings INTEGER NOT NULL DEFAULT 0,
+                banned INTEGER NOT NULL DEFAULT 0
             )
             """
         )
@@ -67,13 +69,16 @@ def init_db() -> None:
                 reported TEXT NOT NULL,
                 reason TEXT NOT NULL,
                 image TEXT NOT NULL DEFAULT '',
-                created_at TEXT NOT NULL
+                created_at TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'Beklemede'
             )
             """
         )
         for col, ddl in [
             ("tank_light", "INTEGER NOT NULL DEFAULT 0"),
             ("tank_decor", "TEXT NOT NULL DEFAULT ''"),
+            ("warnings", "INTEGER NOT NULL DEFAULT 0"),
+            ("banned", "INTEGER NOT NULL DEFAULT 0"),
         ]:
             try:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} {ddl}")
@@ -81,6 +86,10 @@ def init_db() -> None:
                 pass
         try:
             conn.execute("ALTER TABLE applications ADD COLUMN chat_closed INTEGER NOT NULL DEFAULT 0")
+        except sqlite3.OperationalError:
+            pass
+        try:
+            conn.execute("ALTER TABLE reports ADD COLUMN status TEXT NOT NULL DEFAULT 'Beklemede'")
         except sqlite3.OperationalError:
             pass
         conn.commit()
