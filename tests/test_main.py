@@ -22,6 +22,7 @@ def test_filter_and_search() -> None:
 
 
 def test_create_match_and_delete() -> None:
+    client.post("/login", data={"email": "lupi@petmatch.com", "password": "123456"})
     created = client.post(
         "/api/pets",
         json={

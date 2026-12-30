@@ -2,13 +2,10 @@
 
 import hashlib
 import hmac
-import json
 import os
 import random
 import secrets
 import smtplib
-import urllib.error
-import urllib.request
 from datetime import datetime, timedelta
 from email.message import EmailMessage
 from pathlib import Path
@@ -586,9 +583,12 @@ def get_pets(
 
 # Ekle
 @app.post("/api/pets", response_model=Pet, status_code=201)
-def add_pet(payload: PetCreate) -> Pet:
+def add_pet(request: Request, payload: PetCreate) -> Pet:
     global next_id
-    pet = Pet(id=next_id, **payload.model_dump())
+    user, _, _ = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
+    pet = Pet(id=next_id, owner=user, **payload.model_dump())
     next_id += 1
     pets.append(pet)
     return pet
@@ -596,9 +596,14 @@ def add_pet(payload: PetCreate) -> Pet:
 
 # Eşleştir
 @app.post("/api/pets/{pet_id}/match", response_model=Pet)
-def toggle_match(pet_id: int) -> Pet:
+def toggle_match(request: Request, pet_id: int) -> Pet:
+    user, _, _ = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     for pet in pets:
         if pet.id == pet_id:
+            if pet.owner != user:
+                raise HTTPException(status_code=403, detail="Yetkisiz işlem")
             pet.matched = not pet.matched
             return pet
     raise HTTPException(status_code=404, detail="Bulunamadı")
@@ -606,9 +611,14 @@ def toggle_match(pet_id: int) -> Pet:
 
 # Sil
 @app.delete("/api/pets/{pet_id}", status_code=204)
-def remove_pet(pet_id: int) -> None:
+def remove_pet(request: Request, pet_id: int) -> None:
+    user, _, _ = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     for idx, pet in enumerate(pets):
         if pet.id == pet_id:
+            if pet.owner != user:
+                raise HTTPException(status_code=403, detail="Yetkisiz işlem")
             pets.pop(idx)
             return
     raise HTTPException(status_code=404, detail="Bulunamadı")
@@ -691,6 +701,20 @@ seed_users()
 
 
 SESSION_SECRET = os.getenv("SESSION_SECRET") or secrets.token_hex(32)
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
+    return f"pbkdf2${salt}${dk.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    if stored.startswith("pbkdf2$"):
+        _, salt, expected_hex = stored.split("$", 2)
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 100_000)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    return hmac.compare_digest(password, stored)
 
 
 def sign_session(email: str) -> str:
@@ -842,7 +866,9 @@ async def create_animal_listing(
         fname = f"pet_{int(datetime.now().timestamp())}_{random.randint(100,999)}{ext}"
         (uploads_dir / fname).write_bytes(await file.read())
         image_url = f"/static/uploads/{fname}"
-    new_id = max((p.id for p in pets), default=0) + 1
+    global next_id
+    new_id = next_id
+    next_id += 1
     pets.insert(
         0,
         Pet(
@@ -973,7 +999,11 @@ def apply_for_pet(request: Request, pet_id: int, note: str = Form(...)) -> Redir
                     "gender": pet.gender,
                     "city": pet.city,
                     "applicant": user,
+                    "applicant_email": get_current_email(request) or "",
                     "owner": pet.owner,
+                    "owner_email": next(
+                        (e for e, u in users.items() if u["full_name"] == pet.owner), ""
+                    ),
                     "date": "27.12.2026",
                     "note": note.strip(),
                     "status": "Beklemede",
@@ -1046,11 +1076,11 @@ def _get_app_or_404(app_id: int) -> dict[str, object]:
 # Başvuru Onay / Red / Sahiplendirildi / Sil
 @app.post("/applications/{app_id}/approve")
 def approve_application(request: Request, app_id: int) -> RedirectResponse:
-    user, _, _ = get_current_user(request)
-    if not user:
+    email = get_current_email(request)
+    if not email:
         raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     item = _get_app_or_404(app_id)
-    if item.get("owner") != user:
+    if item.get("owner_email") != email:
         raise HTTPException(status_code=403, detail="Yetkisiz işlem")
     item["status"] = "Onaylandı"
     return RedirectResponse(url="/applications", status_code=303)
@@ -1058,11 +1088,11 @@ def approve_application(request: Request, app_id: int) -> RedirectResponse:
 
 @app.post("/applications/{app_id}/reject")
 def reject_application(request: Request, app_id: int) -> RedirectResponse:
-    user, _, _ = get_current_user(request)
-    if not user:
+    email = get_current_email(request)
+    if not email:
         raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     item = _get_app_or_404(app_id)
-    if item.get("owner") != user:
+    if item.get("owner_email") != email:
         raise HTTPException(status_code=403, detail="Yetkisiz işlem")
     item["status"] = "Reddedildi"
     return RedirectResponse(url="/applications", status_code=303)
@@ -1070,11 +1100,11 @@ def reject_application(request: Request, app_id: int) -> RedirectResponse:
 
 @app.post("/applications/{app_id}/adopt")
 def adopt_application(request: Request, app_id: int) -> RedirectResponse:
-    user, _, _ = get_current_user(request)
-    if not user:
+    email = get_current_email(request)
+    if not email:
         raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     item = _get_app_or_404(app_id)
-    if item.get("owner") != user:
+    if item.get("owner_email") != email:
         raise HTTPException(status_code=403, detail="Yetkisiz işlem")
     item["status"] = "Sahiplendirildi"
     for pet in pets:
@@ -1175,11 +1205,11 @@ def close_chat(request: Request, app_id: int) -> RedirectResponse:
 # Başvuru İptal
 @app.post("/applications/{app_id}/cancel")
 def cancel_application(request: Request, app_id: int) -> RedirectResponse:
-    user, _, _ = get_current_user(request)
-    if not user:
+    email = get_current_email(request)
+    if not email:
         raise HTTPException(status_code=401, detail="Giriş yapmalısınız")
     item = _get_app_or_404(app_id)
-    if item.get("applicant") != user:
+    if item.get("applicant_email") != email:
         raise HTTPException(status_code=403, detail="Yetkisiz işlem")
     applications.remove(item)
     return RedirectResponse(url="/applications", status_code=303)
@@ -1310,7 +1340,7 @@ def login_submit(
         )
     with get_conn() as conn:
         row = conn.execute("SELECT password FROM users WHERE email = ?", (key,)).fetchone()
-    if not row or str(row["password"]) != password:
+    if not row or not verify_password(password, str(row["password"])):
         return templates.TemplateResponse(
             request,
             "login.html",
@@ -1355,9 +1385,9 @@ def forgot_password_page(request: Request) -> HTMLResponse:
 @app.post("/forgot-password", response_class=HTMLResponse)
 def forgot_password_submit(request: Request, email: str = Form(...)) -> HTMLResponse:
     key = email.strip().lower()
-    with get_conn() as conn:
-        exists = conn.execute("SELECT 1 FROM users WHERE email = ?", (key,)).fetchone()
-    if not exists:
+    now = datetime.now()
+    existing = reset_codes.get(key)
+    if existing and isinstance(existing, dict) and (now - existing["created_at"]).total_seconds() < 60:
         return templates.TemplateResponse(
             request,
             "forgot_password.html",
@@ -1366,59 +1396,53 @@ def forgot_password_submit(request: Request, email: str = Form(...)) -> HTMLResp
                 "active": "",
                 "user": None,
                 "step": "email",
-                "error": "Bu e-posta adresiyle kayıtlı hesap bulunamadı.",
+                "error": "Lütfen yeni kod istemeden önce 1 dakika bekleyin.",
             },
-            status_code=404,
+            status_code=429,
         )
-    code = f"{100000 + secrets.randbelow(900000)}"
-    reset_codes[key] = {
-        "code": code,
-        "expires": datetime.now() + timedelta(minutes=10),
-        "attempts": 0,
-    }
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER") or os.getenv("SMTP_EMAIL", "")
-    smtp_from = os.getenv("SMTP_FROM") or os.getenv("SMTP_EMAIL", "")
-    smtp_password = os.getenv("SMTP_PASSWORD", "")
-    resend_key = os.getenv("RESEND_API_KEY", "")
-    if smtp_user and smtp_password:
-        try:
-            msg = EmailMessage()
-            msg["Subject"] = "PetMatch Şifre Sıfırlama Kodu"
-            msg["From"] = smtp_from or smtp_user
-            msg["To"] = key
-            msg.set_content(f"PetMatch şifre sıfırlama kodunuz: {code}")
-            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as srv:
-                srv.starttls()
-                srv.login(smtp_user, smtp_password)
-                srv.send_message(msg)
-        except (smtplib.SMTPException, OSError) as exc:
-            print(f"SMTP error: {exc}")
-    elif resend_key:
-        try:
-            payload = json.dumps(
+    with get_conn() as conn:
+        exists = conn.execute("SELECT 1 FROM users WHERE email = ?", (key,)).fetchone()
+    if exists:
+        code = f"{100000 + secrets.randbelow(900000)}"
+        reset_codes[key] = {
+            "code": code,
+            "created_at": now,
+            "expires": now + timedelta(minutes=10),
+            "attempts": 0,
+        }
+        smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com")
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        smtp_user = os.getenv("SMTP_USER") or os.getenv("SMTP_EMAIL", "")
+        smtp_from = os.getenv("SMTP_FROM") or os.getenv("SMTP_EMAIL", "")
+        smtp_password = os.getenv("SMTP_PASSWORD", "")
+        sent = False
+        if smtp_user and smtp_password:
+            try:
+                msg = EmailMessage()
+                msg["Subject"] = "PetMatch Şifre Sıfırlama Kodu"
+                msg["From"] = smtp_from or smtp_user
+                msg["To"] = key
+                msg.set_content(f"PetMatch şifre sıfırlama kodunuz: {code}")
+                with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as srv:
+                    srv.starttls()
+                    srv.login(smtp_user, smtp_password)
+                    srv.send_message(msg)
+                sent = True
+            except (smtplib.SMTPException, OSError) as exc:
+                print(f"SMTP error: {exc}")
+        if not sent:
+            return templates.TemplateResponse(
+                request,
+                "forgot_password.html",
                 {
-                    "from": "PetMatch <onboarding@resend.dev>",
-                    "to": [key],
-                    "subject": "PetMatch Şifre Sıfırlama Kodu",
-                    "text": f"PetMatch şifre sıfırlama kodunuz: {code}",
-                }
-            ).encode("utf-8")
-            req = urllib.request.Request(
-                "https://api.resend.com/emails",
-                data=payload,
-                headers={
-                    "Authorization": f"Bearer {resend_key}",
-                    "Content-Type": "application/json",
-                    "User-Agent": "PetMatch/1.0",
+                    "title": "Şifremi Unuttum",
+                    "active": "",
+                    "user": None,
+                    "step": "email",
+                    "error": "E-posta gönderilemedi, lütfen daha sonra tekrar deneyin.",
                 },
-                method="POST",
+                status_code=503,
             )
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                resp.read()
-        except (urllib.error.URLError, OSError) as exc:
-            print(f"Resend error: {exc}")
     return templates.TemplateResponse(
         request,
         "forgot_password.html",
@@ -1428,7 +1452,7 @@ def forgot_password_submit(request: Request, email: str = Form(...)) -> HTMLResp
             "user": None,
             "step": "verify",
             "email": key,
-            "info": "Doğrulama kodu e-posta adresinize gönderildi.",
+            "info": "Eğer bu e-posta sistemimizde kayıtlıysa doğrulama kodu gönderildi.",
         },
     )
 
@@ -1501,7 +1525,7 @@ def reset_password_submit(
             status_code=400,
         )
     with get_conn() as conn:
-        conn.execute("UPDATE users SET password = ? WHERE email = ?", (new_password, key))
+        conn.execute("UPDATE users SET password = ? WHERE email = ?", (hash_password(new_password), key))
         conn.commit()
     reset_codes.pop(key, None)
     return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
@@ -1554,7 +1578,7 @@ def register_submit(
             INSERT INTO users (email, full_name, password, days, city, avatar)
             VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (key, full_name.strip(), password, 1, city, chosen),
+            (key, full_name.strip(), hash_password(password), 1, city, chosen),
         )
         conn.commit()
     resp = RedirectResponse(url="/", status_code=303)
