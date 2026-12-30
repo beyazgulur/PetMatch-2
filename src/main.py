@@ -1059,6 +1059,7 @@ def applications_page(request: Request) -> HTMLResponse:
     rejected = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Reddedildi"]
     adopted = [
         {
+            "pet_id": p.id,
             "pet_name": p.name,
             "species": p.species,
             "breed": p.breed,
@@ -1104,6 +1105,7 @@ def applications_page(request: Request) -> HTMLResponse:
     ]
     rehomed = [
         {
+            "pet_id": p.id,
             "pet_name": p.name,
             "species": p.species,
             "breed": p.breed,
