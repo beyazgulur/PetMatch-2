@@ -1057,7 +1057,13 @@ def applications_page(request: Request) -> HTMLResponse:
     pending = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Beklemede"]
     approved = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Onaylandı"]
     rejected = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Reddedildi"]
-    adopted = [a for a in applications if a.get("applicant_email") == email and a["status"] == "Sahiplendirildi"]
+    adopted = [
+        a
+        for a in applications
+        if a.get("applicant_email") == email
+        and a.get("owner_email") != email
+        and a["status"] == "Sahiplendirildi"
+    ]
     for p in pets:
         if (
             p.matched
